@@ -262,6 +262,14 @@ class Poller {
 
     const isMock = source === this.fallback.name;
     if (!isMock) {
+      // Chốt chặn giá vô lý (2026-11-30): bảng nguồn của vài tiệm để ô bán là
+      // "-" hoặc "0" (Huy Thanh HT_MARKET, Kim Phát KP_TS750) — parser cho ra
+      // sell=0 và giá sai lọt thẳng lên web. Loại mọi dòng VND có buy<=0,
+      // sell<=0 hoặc sell<buy ngay tại tầng gộp. XAUUSD (unit USD) được miễn
+      // vì sell của nó hợp lệ bằng 0 theo cấu trúc dữ liệu spot.
+      rows = rows.filter(
+        (r) => r.unit === "USD" || (r.buy > 0 && r.sell > 0 && r.sell >= r.buy),
+      );
       this.applyDayChange(rows, now);
     }
 
@@ -283,6 +291,32 @@ class Poller {
       for (const [code, row] of Object.entries(nextSnapshot)) {
         if (row.source === "mock" && !realCodes.has(code)) {
           delete nextSnapshot[code];
+        }
+      }
+      // Quét nốt các dòng vô lý còn sót trong snapshot từ trước khi có chốt
+      // chặn ở trên (HT_MARKET/KP_TS750 với sell=0) để chúng biến mất ngay ở
+      // tick đầu tiên sau khi deploy bản này.
+      for (const [code, row] of Object.entries(nextSnapshot)) {
+        if (row.unit !== "USD" && (row.buy <= 0 || row.sell <= 0 || row.sell < row.buy)) {
+          delete nextSnapshot[code];
+        }
+      }
+      // Loại dữ liệu cũ (2026-11-30): snapshot gộp trước đây không bao giờ
+      // xoá dòng thật, nên mã nào nguồn ngừng cập nhật sẽ đứng giá mãi
+      // (DOJI_PL_HCM đứng 36,6h, PNJ_PHOENIX 24,3h trên bản live). Xoá dòng
+      // thật cũ hơn 12h — nhưng chỉ khi ít nhất một nửa số dòng thật còn
+      // tươi, để hôm thị trường đóng băng (cuối tuần/lễ, mọi nguồn cùng cũ)
+      // không bị xoá sạch bảng giá.
+      const MAX_QUOTE_AGE_S = 12 * 3600;
+      const realEntries = Object.entries(nextSnapshot).filter(
+        ([, row]) => row.source !== "mock",
+      );
+      const freshCount = realEntries.filter(
+        ([, row]) => now - row.ts <= MAX_QUOTE_AGE_S,
+      ).length;
+      if (realEntries.length && freshCount * 2 >= realEntries.length) {
+        for (const [code, row] of realEntries) {
+          if (now - row.ts > MAX_QUOTE_AGE_S) delete nextSnapshot[code];
         }
       }
     }

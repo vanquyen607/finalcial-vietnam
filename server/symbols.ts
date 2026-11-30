@@ -39,6 +39,9 @@ export const BRANDS: BrandInfo[] = [
   { brand: "Kim Tín", label: "Kim Tín", order: 21 },
   { brand: "Kim Thành H", label: "Kim Thành H", order: 22 },
   { brand: "Kim Ngân Phúc", label: "Kim Ngân Phúc", order: 23 },
+  { brand: "Kim Phát", label: "Kim Phát", order: 24 },
+  { brand: "ASEAN", label: "ASEAN (AJC)", order: 25 },
+  { brand: "Ngọc Hải", label: "Ngọc Hải", order: 26 },
 ];
 
 export const BRAND_BY_KEY: Record<string, BrandInfo> = Object.fromEntries(
@@ -131,6 +134,14 @@ export const GOLD_TYPES: GoldType[] = [
   { code: "KP_TS985", name: "Kim Phát nữ trang 985", brand: "Kim Phát", product: "Nữ trang 985", unit: "VND", per: "lượng", category: "other", featured: false, alias: "kim-phat-ts-985" },
   { code: "KP_TS750", name: "Kim Phát nữ trang 750", brand: "Kim Phát", product: "Nữ trang 750", unit: "VND", per: "lượng", category: "other", featured: false, alias: "kim-phat-ts-750" },
   { code: "KP_TS610", name: "Kim Phát nữ trang 610", brand: "Kim Phát", product: "Nữ trang 610", unit: "VND", per: "lượng", category: "other", featured: false, alias: "kim-phat-ts-610" },
+  { code: "NH_SJC", name: "Ngọc Hải SJC", brand: "Ngọc Hải", product: "SJC 1 lượng", unit: "VND", per: "lượng", category: "other", featured: false, alias: "ngoc-hai-sjc" },
+  { code: "NH_SJC_NHO", name: "Ngọc Hải SJC miếng nhỏ", brand: "Ngọc Hải", product: "SJC 1c/2c/5c", unit: "VND", per: "lượng", category: "other", featured: false, alias: "ngoc-hai-sjc-nho" },
+  { code: "NH_RING9999", name: "Ngọc Hải nhẫn 24K", brand: "Ngọc Hải", product: "Nhẫn 24K", unit: "VND", per: "lượng", category: "other", featured: false, alias: "ngoc-hai-nhan-24k" },
+  { code: "NH_TS990", name: "Ngọc Hải nữ trang 990", brand: "Ngọc Hải", product: "Nữ trang 990", unit: "VND", per: "lượng", category: "other", featured: false, alias: "ngoc-hai-990" },
+  { code: "AJC_SJC", name: "ASEAN SJC", brand: "ASEAN", product: "Miếng SJC", unit: "VND", per: "lượng", category: "other", featured: false, alias: "asean-sjc" },
+  { code: "AJC_RING9999", name: "ASEAN nhẫn tròn", brand: "ASEAN", product: "Nhẫn tròn", unit: "VND", per: "lượng", category: "other", featured: false, alias: "asean-nhan-tron" },
+  { code: "AJC_TS9999", name: "ASEAN trang sức 99.99", brand: "ASEAN", product: "Trang sức 99.99", unit: "VND", per: "lượng", category: "other", featured: false, alias: "asean-ts-9999" },
+  { code: "AJC_TS999", name: "ASEAN trang sức 99.9", brand: "ASEAN", product: "Trang sức 99.9", unit: "VND", per: "lượng", category: "other", featured: false, alias: "asean-ts-999" },
 ];
 
 export const BY_CODE: Record<string, GoldType> = Object.fromEntries(

@@ -922,11 +922,87 @@ function parseKimPhat(html: string): Array<[string, number, number]> {
   return out;
 }
 
+function parseNgocHai(html: string): Array<[string, number, number]> {
+  // nhj.com.vn (VBĐQ Ngọc Hải – NHJ): bảng giá render sẵn trong #table_vang
+  // ngay trên trang chủ, giá theo CHỈ (đầy đủ đồng) → nhân 10 ra giá lượng.
+  // Dòng "Vàng HBS,NHJ,SJC (1 chữ)" trên bảng có giá bán 0 — không map mã đó,
+  // và chốt chặn ở poller cũng sẽ loại mọi dòng sell<=0.
+  const items: Array<[string, string]> = [
+    ["vàng miếng sjc (1 lượng)", "NH_SJC"],
+    ["vàng miếng sjc", "NH_SJC_NHO"],
+    ["nhẫn vàng 24k", "NH_RING9999"],
+    ["nữ trang 990", "NH_TS990"],
+  ];
+  const $ = cheerio.load(html);
+  const out: Array<[string, number, number]> = [];
+  const seen = new Set<string>();
+  const rows = $("#table_vang").length
+    ? $("#table_vang").find("table tr")
+    : $("table tr");
+  rows.each((_, tr) => {
+    const cells: string[] = [];
+    $(tr)
+      .find("td")
+      .each((__, c) => {
+        cells.push($(c).text().replace(/\s+/g, " ").trim());
+      });
+    if (cells.length < 3) return;
+    const name = cells[0].toLowerCase().normalize("NFC");
+    const match = items.find(([needle]) => name.includes(needle));
+    if (!match || seen.has(match[1])) return;
+    const buy = parseShopPrice(cells[1], 10);
+    if (buy === null) return;
+    out.push([match[1], buy, parseShopPrice(cells[2], 10) ?? 0]);
+    seen.add(match[1]);
+  });
+  return out;
+}
+
+function parseAJC(html: string): Array<[string, number, number]> {
+  // ajc.com.vn (Công ty CP VBĐQ ASEAN, thương hiệu AJC): bảng giá nằm ở
+  // endpoint AJAX others/OthersHome/priceGold (cần header X-Requested-With —
+  // khai báo ở SHOPS), giá theo CHỈ (đầy đủ đồng) → nhân 10 ra giá lượng.
+  // Chỉ lấy bản giá Hà Nội (trụ sở chính). Các dòng "Vàng 99.9/99.99" chỉ có
+  // giá mua, ô bán trống — không map; chốt chặn ở poller cũng loại sell<=0.
+  const items: Array<[string, string]> = [
+    ["miếng sjc hà nội", "AJC_SJC"],
+    ["trang sức 99.99", "AJC_TS9999"],
+    ["trang sức 99.9", "AJC_TS999"],
+  ];
+  const $ = cheerio.load(html);
+  const out: Array<[string, number, number]> = [];
+  const seen = new Set<string>();
+  $("table tr").each((_, tr) => {
+    const cells: string[] = [];
+    $(tr)
+      .find("td")
+      .each((__, c) => {
+        cells.push($(c).text().replace(/\s+/g, " ").trim());
+      });
+    if (cells.length < 3) return;
+    const name = cells[0].toLowerCase().normalize("NFC");
+    let code = "";
+    if (name.includes("n.tròn") && name.includes("h.nội")) code = "AJC_RING9999";
+    else {
+      const match = items.find(([needle]) => name.includes(needle));
+      if (match) code = match[1];
+    }
+    if (!code || seen.has(code)) return;
+    const buy = parseShopPrice(cells[1], 10);
+    if (buy === null) return;
+    out.push([code, buy, parseShopPrice(cells[2], 10) ?? 0]);
+    seen.add(code);
+  });
+  return out;
+}
+
 interface ShopSpec {
   key: string;
   url: string;
   parse: (html: string) => Array<[string, number, number]>;
   proxyUrl?: string;
+  /** Header phụ mà nguồn yêu cầu (vd AJC cần X-Requested-With cho endpoint AJAX). */
+  headers?: Record<string, string>;
 }
 
 const SHOPS: ShopSpec[] = [
@@ -940,6 +1016,16 @@ const SHOPS: ShopSpec[] = [
   { key: "kimthanh", url: "https://kimthanhh.com/gia-vang", parse: parseKimThanh },
   { key: "kimnganphuc", url: "https://kimnganphuc.vn/gia-vang", parse: parseKimNganPhuc },
   { key: "kimphat", url: "https://kimphat.evosoft.vn/", parse: parseKimPhat },
+  { key: "ngochai", url: "https://nhj.com.vn/", parse: parseNgocHai },
+  {
+    key: "ajc",
+    url: "https://ajc.com.vn/others/OthersHome/priceGold",
+    parse: parseAJC,
+    headers: {
+      "X-Requested-With": "XMLHttpRequest",
+      Referer: "https://ajc.com.vn/",
+    },
+  },
 ];
 
 export class PrivateShopsProvider implements GoldProvider {
@@ -949,39 +1035,66 @@ export class PrivateShopsProvider implements GoldProvider {
 
   private async loadShop(spec: ShopSpec): Promise<ProviderQuote[]> {
     const useProxy = process.env.KIMTIN_PROXY !== "0";
-    const headers = { "User-Agent": BROWSER_UA, "Accept-Language": "vi,en;q=0.8" };
-    let html = "";
+    const headers = {
+      "User-Agent": BROWSER_UA,
+      "Accept-Language": "vi,en;q=0.8",
+      ...spec.headers,
+    };
+    const toQuotes = (html: string): ProviderQuote[] => {
+      const quotes: ProviderQuote[] = [];
+      for (const [code, buy, sell] of spec.parse(html)) {
+        const meta = BY_CODE[code];
+        if (!meta) continue;
+        quotes.push({
+          code,
+          name: meta.name,
+          buy,
+          sell,
+          change_buy: 0,
+          change_sell: 0,
+          unit: meta.unit,
+          per: meta.per,
+          source: `shops:${spec.key}`,
+        });
+      }
+      return quotes;
+    };
+
+    let quotes: ProviderQuote[] = [];
+    let directError: unknown = null;
     try {
       const res = await fetchText(spec.url, spec.proxyUrl ? 8000 : 14000, headers);
       if (res.status >= 400) throw new Error(`HTTP ${res.status}`);
-      html = res.text;
+      quotes = toQuotes(res.text);
     } catch (err) {
-      if (!spec.proxyUrl || !useProxy) throw err;
-      const res = await fetchText(spec.proxyUrl, 12000, {
-        ...headers,
-        "x-return-format": "html",
-      });
-      if (res.status >= 400) throw new Error(`HTTP ${res.status} proxy`);
-      html = res.text;
+      directError = err;
     }
-
-    const quotes: ProviderQuote[] = [];
-    for (const [code, buy, sell] of spec.parse(html)) {
-      const meta = BY_CODE[code];
-      if (!meta) continue;
-      quotes.push({
-        code,
-        name: meta.name,
-        buy,
-        sell,
-        change_buy: 0,
-        change_sell: 0,
-        unit: meta.unit,
-        per: meta.per,
-        source: `shops:${spec.key}`,
-      });
+    // Fallback qua proxy khi fetch trực tiếp lỗi HOẶC trang trả về parse ra 0
+    // dòng. Trường hợp thứ hai từng làm Kim Tín biến mất khỏi app: Cloudflare
+    // trả trang challenge với HTTP 200 nên fetch "thành công" nhưng HTML
+    // không chứa bảng giá, và code cũ chỉ thử proxy khi fetch ném lỗi.
+    if (!quotes.length && spec.proxyUrl && useProxy) {
+      try {
+        const res = await fetchText(spec.proxyUrl, 12000, {
+          ...headers,
+          "x-return-format": "html",
+        });
+        if (res.status >= 400) throw new Error(`HTTP ${res.status} proxy`);
+        quotes = toQuotes(res.text);
+        if (quotes.length) {
+          console.warn(
+            `[shops] ${spec.key}: lấy được giá qua proxy (direct ${directError ? "lỗi" : "parse rỗng"})`,
+          );
+        }
+      } catch (err) {
+        if (directError) throw directError;
+        throw err;
+      }
     }
-    if (!quotes.length) throw new Error(`${spec.key}: không parse được giá nào`);
+    if (!quotes.length) {
+      if (directError) throw directError;
+      throw new Error(`${spec.key}: không parse được giá nào`);
+    }
     return quotes;
   }
 
