@@ -52,15 +52,27 @@ async function fetchText(
   url: string,
   timeoutMs = 12000,
   headers: Record<string, string> = {},
+  body?: string,
 ): Promise<{ status: number; headers: Headers; text: string }> {
   const res = await fetch(url, {
-    headers: { "User-Agent": UA, ...headers },
+    method: body !== undefined ? "POST" : "GET",
+    headers: {
+      "User-Agent": UA,
+      ...(body !== undefined
+        ? { "Content-Type": "application/x-www-form-urlencoded" }
+        : {}),
+      ...headers,
+    },
+    body,
     redirect: "follow",
     signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await res.text();
   return { status: res.status, headers: res.headers, text };
 }
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 async function fetchJson<T>(
   url: string,
@@ -923,17 +935,33 @@ function parseKimPhat(html: string): Array<[string, number, number]> {
 }
 
 function parseNgocHai(html: string): Array<[string, number, number]> {
-  // nhj.com.vn (VBĐQ Ngọc Hải – NHJ): bảng giá render sẵn trong #table_vang
-  // ngay trên trang chủ, giá theo CHỈ (đầy đủ đồng) → nhân 10 ra giá lượng.
+  // nhj.com.vn (VBĐQ Ngọc Hải – NHJ): giá theo CHỈ (đầy đủ đồng) → nhân 10
+  // ra giá lượng. Nguồn chính là endpoint AJAX của chính site
+  // (admin-ajax.php?action=get_gia_vang, cn=nguyenhue1) trả JSON
+  // { data: { html, updated_at } } — bóc lớp JSON lấy fragment bảng.
+  // Đường dự phòng (trang chủ tĩnh) đưa thẳng HTML vào như cũ: fragment
+  // AJAX không có thẻ bọc #table_vang nên khối chọn bảng bên dưới tự rơi
+  // về quét mọi bảng, bảng trái (gold-table-left) đứng trước nên các dòng
+  // cần lấy vẫn khớp đầu tiên.
   // Dòng "Vàng HBS,NHJ,SJC (1 chữ)" trên bảng có giá bán 0 — không map mã đó,
   // và chốt chặn ở poller cũng sẽ loại mọi dòng sell<=0.
+  let doc = html;
+  const trimmed = html.trimStart();
+  if (trimmed.startsWith("{")) {
+    try {
+      const payload = JSON.parse(trimmed) as { data?: { html?: string } };
+      if (payload?.data?.html) doc = payload.data.html;
+    } catch {
+      // Không phải JSON — cứ parse như HTML thường.
+    }
+  }
   const items: Array<[string, string]> = [
     ["vàng miếng sjc (1 lượng)", "NH_SJC"],
     ["vàng miếng sjc", "NH_SJC_NHO"],
     ["nhẫn vàng 24k", "NH_RING9999"],
     ["nữ trang 990", "NH_TS990"],
   ];
-  const $ = cheerio.load(html);
+  const $ = cheerio.load(doc);
   const out: Array<[string, number, number]> = [];
   const seen = new Set<string>();
   const rows = $("#table_vang").length
@@ -1003,6 +1031,10 @@ interface ShopSpec {
   proxyUrl?: string;
   /** Header phụ mà nguồn yêu cầu (vd AJC cần X-Requested-With cho endpoint AJAX). */
   headers?: Record<string, string>;
+  /** Body POST form-urlencoded thay cho GET (vd Ngọc Hải lấy bảng qua admin-ajax của chính site). */
+  postBody?: string;
+  /** URL GET dự phòng khi nguồn chính lỗi hoặc parse ra 0 dòng. */
+  fallbackUrl?: string;
 }
 
 const SHOPS: ShopSpec[] = [
@@ -1016,7 +1048,21 @@ const SHOPS: ShopSpec[] = [
   { key: "kimthanh", url: "https://kimthanhh.com/gia-vang", parse: parseKimThanh },
   { key: "kimnganphuc", url: "https://kimnganphuc.vn/gia-vang", parse: parseKimNganPhuc },
   { key: "kimphat", url: "https://kimphat.evosoft.vn/", parse: parseKimPhat },
-  { key: "ngochai", url: "https://nhj.com.vn/", parse: parseNgocHai },
+  {
+    key: "ngochai",
+    // Nguồn chính: endpoint AJAX mà chính site dùng để nạp bảng giá
+    // (CN Nguyễn Huệ — trụ sở; cùng bảng mặc định của trang chủ, kèm mốc
+    // updated_at riêng, không qua cache toàn trang của WordPress). Bảng
+    // tĩnh trên trang chủ từng bị cache giữ bản cũ sau khi tiệm đổi giá:
+    // sáng 02/12/2026 app lệch −20.000đ/chỉ ở nhẫn 24K + nữ trang 990
+    // suốt nhiều phút trong khi endpoint đã có giá mới, và tự khớp lại
+    // khi cache hết hạn. POST lỗi/parse rỗng thì fallbackUrl quay lại
+    // trang chủ tĩnh như trước.
+    url: "https://nhj.com.vn/wp-admin/admin-ajax.php",
+    postBody: "action=get_gia_vang&cn=nguyenhue1",
+    fallbackUrl: "https://nhj.com.vn/",
+    parse: parseNgocHai,
+  },
   {
     key: "ajc",
     url: "https://ajc.com.vn/others/OthersHome/priceGold",
@@ -1028,10 +1074,20 @@ const SHOPS: ShopSpec[] = [
   },
 ];
 
+// Trần phát lại giá cũ của một tiệm khi nguồn lỗi tạm thời: 6 giờ — đủ
+// bắc cầu qua các đợt jina 429 / Cloudflare chặn theo cơn, nhưng vẫn
+// ngắn hơn TTL 12h ở poller nên dòng quá cũ vẫn bị tầng gộp loại như cũ.
+const SHOP_STALE_MAX_S = 6 * 3600;
+
 export class PrivateShopsProvider implements GoldProvider {
   readonly name = "shops";
   private cache: ProviderQuote[] = [];
   private cacheTs = 0;
+  // Giá tốt gần nhất của TỪNG tiệm + mốc lấy được. Trước đây cache chung
+  // bị ghi đè bởi các tiệm lấy thành công, nên một tiệm lỗi (điển hình
+  // Kim Tín) là mất sạch dòng của nó khỏi bảng ngay chu kỳ đó, dù chu kỳ
+  // trước vừa lấy được giá thật.
+  private lastGood = new Map<string, { quotes: ProviderQuote[]; ts: number }>();
 
   private async loadShop(spec: ShopSpec): Promise<ProviderQuote[]> {
     const useProxy = process.env.KIMTIN_PROXY !== "0";
@@ -1063,32 +1119,66 @@ export class PrivateShopsProvider implements GoldProvider {
     let quotes: ProviderQuote[] = [];
     let directError: unknown = null;
     try {
-      const res = await fetchText(spec.url, spec.proxyUrl ? 8000 : 14000, headers);
+      const res = await fetchText(
+        spec.url,
+        spec.proxyUrl ? 8000 : 14000,
+        headers,
+        spec.postBody,
+      );
       if (res.status >= 400) throw new Error(`HTTP ${res.status}`);
       quotes = toQuotes(res.text);
     } catch (err) {
       directError = err;
     }
+    // URL GET dự phòng khi nguồn chính lỗi hoặc parse ra 0 dòng (vd Ngọc
+    // Hải: POST admin-ajax lỗi thì quay lại trang chủ tĩnh như trước).
+    if (!quotes.length && spec.fallbackUrl) {
+      try {
+        const res = await fetchText(spec.fallbackUrl, 14000, headers);
+        if (res.status >= 400) throw new Error(`HTTP ${res.status} fallback`);
+        quotes = toQuotes(res.text);
+        if (quotes.length) {
+          console.warn(
+            `[shops] ${spec.key}: lấy được giá qua URL dự phòng (chính ${directError ? "lỗi" : "parse rỗng"})`,
+          );
+        }
+      } catch (err) {
+        if (!directError) directError = err;
+      }
+    }
     // Fallback qua proxy khi fetch trực tiếp lỗi HOẶC trang trả về parse ra 0
     // dòng. Trường hợp thứ hai từng làm Kim Tín biến mất khỏi app: Cloudflare
     // trả trang challenge với HTTP 200 nên fetch "thành công" nhưng HTML
     // không chứa bảng giá, và code cũ chỉ thử proxy khi fetch ném lỗi.
+    // Thử lại tối đa 3 lần giãn cách (0s/3s/10s): jina free tier hay 429
+    // thoáng qua theo IP datacenter, một lần trượt trước đây là mất giá
+    // Kim Tín tới chu kỳ quét sau — và cứ trượt tiếp nhiều chu kỳ liền thì
+    // mã KT bị TTL ở poller xoá hẳn khỏi bảng (sự cố kéo dài 02/12/2026).
     if (!quotes.length && spec.proxyUrl && useProxy) {
-      try {
-        const res = await fetchText(spec.proxyUrl, 12000, {
-          ...headers,
-          "x-return-format": "html",
-        });
-        if (res.status >= 400) throw new Error(`HTTP ${res.status} proxy`);
-        quotes = toQuotes(res.text);
-        if (quotes.length) {
-          console.warn(
-            `[shops] ${spec.key}: lấy được giá qua proxy (direct ${directError ? "lỗi" : "parse rỗng"})`,
-          );
+      let proxyError: unknown = null;
+      for (const delay of [0, 3000, 10000]) {
+        if (delay) await sleep(delay);
+        try {
+          const res = await fetchText(spec.proxyUrl, 12000, {
+            ...headers,
+            "x-return-format": "html",
+          });
+          if (res.status >= 400) throw new Error(`HTTP ${res.status} proxy`);
+          quotes = toQuotes(res.text);
+          if (quotes.length) {
+            console.warn(
+              `[shops] ${spec.key}: lấy được giá qua proxy (direct ${directError ? "lỗi" : "parse rỗng"})`,
+            );
+            break;
+          }
+          proxyError = new Error(`${spec.key}: proxy parse rỗng`);
+        } catch (err) {
+          proxyError = err;
         }
-      } catch (err) {
+      }
+      if (!quotes.length && proxyError) {
         if (directError) throw directError;
-        throw err;
+        throw proxyError;
       }
     }
     if (!quotes.length) {
@@ -1104,9 +1194,27 @@ export class PrivateShopsProvider implements GoldProvider {
 
     const results = await Promise.allSettled(SHOPS.map((s) => this.loadShop(s)));
     const quotes: ProviderQuote[] = [];
-    for (const r of results) {
-      if (r.status === "fulfilled") quotes.push(...r.value);
-    }
+    results.forEach((r, i) => {
+      const key = SHOPS[i].key;
+      if (r.status === "fulfilled" && r.value.length) {
+        this.lastGood.set(key, { quotes: r.value, ts: now });
+        quotes.push(...r.value);
+        return;
+      }
+      // Tiệm lỗi tạm thời: phát lại giá tốt gần nhất (tối đa
+      // SHOP_STALE_MAX_S) thay vì để mã của tiệm biến mất. Giá phát lại
+      // mang updated_at của lần lấy thật gần nhất nên poller vẫn tính
+      // tuổi thật — không giả làm giá mới, và chốt TTL 12h không đổi.
+      const stale = this.lastGood.get(key);
+      if (stale && now - stale.ts <= SHOP_STALE_MAX_S) {
+        console.warn(
+          `[shops] ${key}: nguồn lỗi tạm thời — phát lại giá cũ ${Math.max(1, Math.round((now - stale.ts) / 60))} phút`,
+        );
+        quotes.push(
+          ...stale.quotes.map((q) => ({ ...q, updated_at: stale.ts })),
+        );
+      }
+    });
     if (!quotes.length) {
       if (this.cache.length) return this.cache;
       throw new Error("không tiệm nào trả được giá");
