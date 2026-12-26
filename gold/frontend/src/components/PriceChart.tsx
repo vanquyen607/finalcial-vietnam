@@ -10,18 +10,16 @@ import { useMarket } from "../state/Market";
 type Range = "24h" | "7d" | "30d";
 
 const RANGES: { key: Range; label: string }[] = [
-  { key: "24h", label: "24 giờ" },
-  { key: "7d", label: "7 ngày" },
-  { key: "30d", label: "30 ngày" },
+  { key: "24h", label: "24H" },
+  { key: "7d", label: "7D" },
+  { key: "30d", label: "30D" },
 ];
 
 interface Props {
-  /** Mã kim loại (alias hoặc code) — điều khiển từ ngoài nếu truyền vào */
   symbol?: string;
   onSymbolChange?: (alias: string) => void;
   defaultRange?: Range;
   height?: number;
-  /** Ẩn tiêu đề + bộ chọn mã (dùng trong bảng điều khiển nhỏ) */
   compact?: boolean;
 }
 
@@ -157,11 +155,12 @@ export default function PriceChart({
         </div>
       )}
 
-      <div className="row row--between" style={{ marginBottom: 10, gap: 12, flexWrap: "wrap" }}>
-        <div className="row">
+      <div className="chart-head-row">
+        <div className="row wrap">
           <span className="price-card__brand">{meta?.brand ?? "—"}</span>
+          <span className="muted" aria-hidden="true">·</span>
           <span style={{ fontWeight: 600 }}>{meta?.name ?? "…"}</span>
-          <span className="mono" style={{ fontWeight: 700, fontSize: 17 }}>
+          <span className="mono" style={{ fontWeight: 600, fontSize: 16 }}>
             {quote ? fmtPrice(quote.buy, unit) : "—"}
           </span>
           <span className={`chip chip--${pct > 0 ? "up" : pct < 0 ? "down" : "flat"}`}>
@@ -188,20 +187,38 @@ export default function PriceChart({
           <span className="meta">Dữ liệu sẽ xuất hiện sau vài lần cập nhật giá.</span>
         </div>
       ) : (
-        <div className="card" style={{ padding: 6 }}>
-          <ChartView
-            points={points}
-            secondary={secondary}
-            positive={stats ? stats.change >= 0 : pct >= 0}
-            height={height}
-            unit={unit}
-            fitKey={`${active}:${range}:${hist ? "ready" : "wait"}`}
-          />
+        <ChartView
+          points={points}
+          secondary={secondary}
+          positive={stats ? stats.change >= 0 : pct >= 0}
+          height={height}
+          unit={unit}
+          fitKey={`${active}:${range}:${hist ? "ready" : "wait"}`}
+        />
+      )}
+
+      {points.length >= 2 && (
+        <div className="chart-legend">
+          <span className="chart-legend__item">
+            <span className="chart-legend__swatch" />
+            <span>Giá mua vào</span>
+          </span>
+          {secondary && (
+            <span className="chart-legend__item">
+              <span className="chart-legend__swatch chart-legend__swatch--dashed" />
+              <span>Giá bán ra</span>
+            </span>
+          )}
+          {!compact && (
+            <span className="meta" style={{ marginLeft: "auto" }}>
+              Mã {meta?.code ?? "—"} · nguồn {hist?.source ?? "…"} · {hist?.daily.length ?? 0} ngày
+            </span>
+          )}
         </div>
       )}
 
       {!compact && stats && (
-        <div className="stat-grid" style={{ marginTop: 14 }}>
+        <div className="stat-grid stat-grid--4" style={{ marginTop: 14 }}>
           <div className="stat">
             <div className="stat__k">Cao nhất kỳ</div>
             <div className="stat__v up">{fmtPrice(stats.high, unit)}</div>
@@ -217,17 +234,10 @@ export default function PriceChart({
             </div>
           </div>
           <div className="stat">
-            <div className="stat__k">Phần trăm</div>
+            <div className="stat__k">Biến động %</div>
             <div className={`stat__v ${stats.pct >= 0 ? "up" : "down"}`}>{fmtPct(stats.pct)}</div>
           </div>
         </div>
-      )}
-
-      {!compact && (
-        <p className="meta" style={{ marginTop: 12 }}>
-          Mã {meta?.code ?? "—"}, nguồn {hist?.source ?? "…"}, {hist?.daily.length ?? 0} ngày lưu trữ.
-          Đường đứt màu vàng là giá bán ra.
-        </p>
       )}
     </div>
   );

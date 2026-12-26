@@ -104,22 +104,22 @@ export default function Detail() {
       <div className="page-head">
         <div>
           <Link to="/" className="meta">
-            ← BẢNG GIÁ
+            ← Bảng giá
           </Link>
           <h1 className="page__title" style={{ marginTop: 6 }}>
             {quote?.name ?? meta?.name ?? "…"}
           </h1>
           <p className="page__sub">
             {meta?.brand} · {meta?.code ?? ref} · {meta?.per || "lượng"} ·{" "}
-            <span className="mono">{quote?.source?.toUpperCase() ?? "…"}</span>
+            <span className="mono">{quote?.source ?? "…"}</span>
           </p>
         </div>
         <div className="page-head__actions">
-          <Link to={`/chart?m=${meta?.alias ?? ref}`} className="btn btn--ghost">
+          <Link to={`/chart?m=${meta?.alias ?? ref}`} className="btn btn--ghost btn--sm">
             Biểu đồ đầy đủ
           </Link>
-          <Link to={`/alerts?code=${meta?.alias ?? ref}`} className="btn btn--primary">
-            + Tạo cảnh báo
+          <Link to={`/alerts?code=${meta?.alias ?? ref}`} className="btn btn--primary btn--sm">
+            Tạo cảnh báo
           </Link>
         </div>
       </div>
@@ -135,7 +135,7 @@ export default function Detail() {
             <div className="detail-hero__sub">
               {quote && <ChangeChip change={quote.change_buy} pct={pct} unit={unit} />}
               <span className="meta">
-                {quote?.ts ? `CẬP NHẬT ${fmtClock(quote.ts)}` : "CHỜ DỮ LIỆU"}
+                {quote?.ts ? `Cập nhật ${fmtClock(quote.ts)}` : "Đang chờ dữ liệu"}
               </span>
             </div>
           </div>
@@ -177,7 +177,7 @@ export default function Detail() {
         <section className="panel">
           <div className="panel__head">
             <span className="panel__title">Biểu đồ · {meta?.brand ?? ref}</span>
-            <span className="meta">REALTIME</span>
+            <span className="meta">Trực tuyến</span>
           </div>
           <div className="panel__body">
             <PriceChart
@@ -195,7 +195,7 @@ export default function Detail() {
             <section className="panel">
               <div className="panel__head">
                 <span className="panel__title">Tính tiền nhanh</span>
-                <span className="meta">THEO GIÁ REALTIME</span>
+                <span className="meta">Theo giá hiện tại</span>
               </div>
               <div className="panel__body">
                 <div className="calc-controls">
@@ -250,18 +250,18 @@ export default function Detail() {
 
                 <div className="calc-results">
                   <div className="calc-row">
-                    <span className="meta">MUA VÀO TẠM TÍNH</span>
+                    <span className="muted">Mua vào tạm tính</span>
                     <strong className="mono">{fmtPrice(calcResult.buyTotal, unit)}</strong>
                   </div>
                   <div className="calc-row">
-                    <span className="meta">BÁN RA TẠM TÍNH</span>
+                    <span className="muted">Bán ra tạm tính</span>
                     <strong className="mono">
                       {calcResult.sellTotal > 0 ? fmtPrice(calcResult.sellTotal, unit) : "—"}
                     </strong>
                   </div>
                   {calcResult.sellTotal > 0 && (
                     <div className="calc-row">
-                      <span className="meta">CHÊNH LỆCH MUA / BÁN</span>
+                      <span className="muted">Chênh lệch mua / bán</span>
                       <span className="mono muted">{fmtPrice(calcResult.spreadTotal, unit)}</span>
                     </div>
                   )}
@@ -276,7 +276,7 @@ export default function Detail() {
                 <span className="panel__title">Thống kê {stats.span} ngày</span>
               </div>
               <div className="panel__body">
-                <div className="stat-grid">
+                <div className="stat-grid stat-grid--4">
                   <div className="stat">
                     <div className="stat__k">Cao nhất</div>
                     <div className="stat__v up">{fmtPrice(stats.high, unit)}</div>
@@ -287,7 +287,7 @@ export default function Detail() {
                   </div>
                   <div className="stat">
                     <div className="stat__k">Biên độ</div>
-                    <div className="stat__v">{fmtSigned(stats.high - stats.low, unit)}</div>
+                    <div className="stat__v">{fmtPrice(stats.high - stats.low, unit)}</div>
                   </div>
                   <div className="stat">
                     <div className="stat__k">Hôm nay</div>
@@ -296,8 +296,8 @@ export default function Detail() {
                     </div>
                   </div>
                 </div>
-                <p className="meta" style={{ marginTop: 14 }}>
-                  KHOẢNG {stats.first ? fmtDate(stats.first) : ""} → {stats.last ? fmtDate(stats.last) : ""}
+                <p className="meta" style={{ marginTop: 12, marginBottom: 0 }}>
+                  Giai đoạn {stats.first ? fmtDate(stats.first) : ""} → {stats.last ? fmtDate(stats.last) : ""}
                 </p>
               </div>
             </section>

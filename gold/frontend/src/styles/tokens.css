@@ -1,45 +1,44 @@
-/* Aurum Terminal — Luxury tokens (modern · minimal · gold)
-   Charcoal surfaces, warm-white text, one metallic gold accent,
-   hairline rules, soft radius. Numbers in Chivo Mono tabular.
-   Dark = default "night", light = warm paper "day". */
+/* Aurum Terminal — Institutional Bullion Desk Design Tokens
+   Crisp neutral slate/alabaster surfaces, restrained antique gold accent,
+   hairline dividers, sharp architectural radii, IBM Plex Mono tabular numerals. */
 
 :root,
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Warm paper */
-  --paper: oklch(97% 0.004 85);
-  --paper-2: oklch(94.5% 0.005 85);
-  --paper-3: oklch(99% 0.003 85);
-  --ink: oklch(18% 0.01 260);
-  --ink-2: oklch(32% 0.01 260);
-  --muted: oklch(50% 0.01 260);
-  --rule: oklch(86% 0.006 85);
-  --ink-rule: oklch(78% 0.008 85);
+  /* 60% Neutral Canvas + 30% Structural Surfaces */
+  --paper: #f7f8fa;
+  --paper-2: #f0f2f5;
+  --paper-3: #ffffff;
+  --ink: #111318;
+  --ink-2: #3f4654;
+  --muted: #687080;
+  --rule: #e2e5eb;
+  --ink-rule: #cbd1dc;
 
-  /* Metallic gold accent (the brand) */
-  --accent: oklch(72% 0.13 78);
-  --accent-deep: oklch(56% 0.12 72);
-  --accent-ink: oklch(18% 0.01 260);
-  --focus: oklch(56% 0.12 72);
+  /* 10% Accent Budget — Brushed Antique Gold */
+  --accent: #9a7012;
+  --accent-deep: #7d590b;
+  --accent-soft: rgba(154, 112, 18, 0.08);
+  --accent-ink: #ffffff;
+  --focus: #9a7012;
 
-  /* Khối nhấn (giá SJC chính): cát ấm sáng ở theme sáng cho mềm mắt,
-     than tối ở theme tối */
-  --band-bg: oklch(93.5% 0.028 85);
-  --band-fg: oklch(22% 0.015 260);
-  --band-figure: oklch(45% 0.12 70);
-  --band-rule: oklch(85% 0.02 85);
+  /* Highlight surface (subtle architectural contrast, never muddy beige) */
+  --band-bg: #ffffff;
+  --band-fg: #111318;
+  --band-figure: #8a630d;
+  --band-rule: #e6e8ee;
 
-  /* Map legacy tokens */
+  /* Semantic surface mapping */
   --background: var(--paper);
   --surface-0: var(--paper);
   --surface-1: var(--paper-3);
   --surface-2: var(--paper-2);
-  --surface-container-lowest: var(--paper-3);
-  --surface-container-low: var(--paper);
-  --surface-container: var(--paper-2);
-  --surface-container-high: oklch(92% 0.005 85);
-  --surface-container-highest: oklch(89% 0.006 85);
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f7f8fa;
+  --surface-container: #f0f2f5;
+  --surface-container-high: #e7eaef;
+  --surface-container-highest: #dce0e8;
 
   --on-surface: var(--ink);
   --on-surface-variant: var(--ink-2);
@@ -47,55 +46,57 @@
   --outline-variant: var(--rule);
   --border: var(--rule);
 
-  --primary: var(--accent-deep);
+  --primary: var(--accent);
   --primary-container: var(--accent);
-  --on-primary: oklch(99% 0.005 85);
+  --on-primary: #ffffff;
   --primary-fixed-dim: var(--accent-deep);
 
-  /* Financial semantics — muted emerald / rose, never neon */
-  --up: oklch(52% 0.13 155);
-  --up-soft: color-mix(in srgb, var(--up) 12%, transparent);
-  --down: oklch(54% 0.17 25);
-  --down-soft: color-mix(in srgb, var(--down) 12%, transparent);
-  --flat: var(--muted);
-  --error: oklch(54% 0.17 25);
+  /* Institutional financial semantics */
+  --up: #0f7b4e;
+  --up-soft: rgba(15, 123, 78, 0.09);
+  --down: #c42b2b;
+  --down-soft: rgba(196, 43, 43, 0.09);
+  --flat: #687080;
+  --flat-soft: rgba(104, 112, 128, 0.1);
+  --error: #c42b2b;
 
-  --shadow-sm: 0 1px 2px oklch(20% 0.01 260 / 0.06);
-  --shadow-md: 0 20px 44px -24px oklch(20% 0.01 260 / 0.35);
+  --shadow-sm: 0 1px 2px rgba(17, 19, 24, 0.04);
+  --shadow-md: 0 12px 28px -12px rgba(17, 19, 24, 0.18);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Near-black charcoal, faintly warm */
-  --paper: oklch(15.5% 0.008 260);
-  --paper-2: oklch(19.5% 0.009 260);
-  --paper-3: oklch(23.5% 0.01 260);
-  --ink: oklch(96.5% 0.004 85);
-  --ink-2: oklch(82% 0.006 85);
-  --muted: oklch(63% 0.01 260);
-  --rule: oklch(30% 0.01 260);
-  --ink-rule: oklch(38% 0.01 260);
+  /* Institutional Obsidian Slate */
+  --paper: #0b0d11;
+  --paper-2: #12151c;
+  --paper-3: #171b24;
+  --ink: #f1f3f7;
+  --ink-2: #aeb6c4;
+  --muted: #788296;
+  --rule: #222734;
+  --ink-rule: #303748;
 
-  --accent: oklch(78% 0.14 82);
-  --accent-deep: oklch(68% 0.13 78);
-  --accent-ink: oklch(15% 0.01 260);
-  --focus: oklch(78% 0.14 82);
+  --accent: #d4ae48;
+  --accent-deep: #e2c165;
+  --accent-soft: rgba(212, 174, 72, 0.11);
+  --accent-ink: #0b0d11;
+  --focus: #d4ae48;
 
-  --band-bg: oklch(13% 0.008 260);
-  --band-fg: oklch(96.5% 0.004 85);
-  --band-figure: var(--accent);
-  --band-rule: oklch(27% 0.01 260);
+  --band-bg: #12151c;
+  --band-fg: #f1f3f7;
+  --band-figure: #e2c165;
+  --band-rule: #222734;
 
   --background: var(--paper);
   --surface-0: var(--paper);
   --surface-1: var(--paper-2);
   --surface-2: var(--paper-3);
-  --surface-container-lowest: oklch(13% 0.008 260);
-  --surface-container-low: oklch(17% 0.009 260);
-  --surface-container: oklch(21% 0.01 260);
-  --surface-container-high: oklch(25% 0.01 260);
-  --surface-container-highest: oklch(29% 0.011 260);
+  --surface-container-lowest: #0b0d11;
+  --surface-container-low: #12151c;
+  --surface-container: #171b24;
+  --surface-container-high: #1e2330;
+  --surface-container-highest: #272d3d;
 
   --on-surface: var(--ink);
   --on-surface-variant: var(--ink-2);
@@ -103,30 +104,31 @@
   --outline-variant: var(--rule);
   --border: var(--rule);
 
-  --primary: var(--accent-deep);
+  --primary: var(--accent);
   --primary-container: var(--accent);
-  --on-primary: oklch(15% 0.01 260);
+  --on-primary: #0b0d11;
   --primary-fixed-dim: var(--accent-deep);
 
-  --up: oklch(74% 0.14 155);
-  --up-soft: color-mix(in srgb, var(--up) 14%, transparent);
-  --down: oklch(70% 0.16 25);
-  --down-soft: color-mix(in srgb, var(--down) 14%, transparent);
-  --flat: var(--muted);
-  --error: oklch(70% 0.16 25);
+  --up: #22c57e;
+  --up-soft: rgba(34, 197, 126, 0.12);
+  --down: #f05252;
+  --down-soft: rgba(240, 82, 82, 0.12);
+  --flat: #8b95a7;
+  --flat-soft: rgba(139, 149, 167, 0.12);
+  --error: #f05252;
 
   --shadow-sm: none;
-  --shadow-md: 0 24px 48px -24px oklch(4% 0.01 260 / 0.85);
+  --shadow-md: 0 18px 36px -14px rgba(0, 0, 0, 0.7);
 }
 
 :root {
-  /* Typography — Be Vietnam Pro speaks, Chivo Mono counts */
-  --font-display: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
-  --font-body: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
-  --font-mono: "Chivo Mono", ui-monospace, SFMono-Regular, monospace;
+  /* 2+1 Typography — Plus Jakarta Sans for UI, IBM Plex Mono for tabular figures */
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --font-outlier: var(--font-mono);
 
-  /* Spacing — 4px baseline grid */
+  /* Spacing — 4px grid */
   --sp-xs: 4px;
   --sp-sm: 8px;
   --sp-md: 16px;
@@ -135,17 +137,17 @@
   --sp-xl: 32px;
   --margin-mobile: 16px;
 
-  /* Soft modern radius — quiet luxury, no harsh corners */
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 14px;
-  --r-xl: 18px;
-  --r-full: 9999px;
+  /* Crisp architectural radii — zero cartoon bubbles */
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 6px;
+  --r-xl: 8px;
+  --r-full: 4px;
   --rule-hair: 1px;
-  --rule-bar: 1px;
+  --rule-bar: 1.5px;
 
-  --tabbar-h: 64px;
-  --header-h: 60px;
+  --tabbar-h: 58px;
+  --header-h: 56px;
   --maxw: 1440px;
-  --ticker-h: 34px;
+  --ticker-h: 32px;
 }

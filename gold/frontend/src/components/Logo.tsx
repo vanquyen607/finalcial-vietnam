@@ -1,30 +1,24 @@
-/** Dấu hiệu Aurum — lục giác vàng, dùng lại cho splash/favicon. */
-export default function Logo({ size = 26 }: { size?: number }) {
+/** Aurum geometric bullion mark — crisp institutional monogram. */
+export default function Logo({ size = 22 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
-      <defs>
-        <linearGradient id="aurum-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ffe088" />
-          <stop offset="55%" stopColor="#d4af37" />
-          <stop offset="100%" stopColor="#a37c1b" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M50 4 91 27v46L50 96 9 73V27z"
-        fill="none"
-        stroke="url(#aurum-g)"
-        strokeWidth="6"
-        strokeLinejoin="round"
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect
+        x="1.5"
+        y="1.5"
+        width="21"
+        height="21"
+        rx="3"
+        stroke="var(--accent)"
+        strokeWidth="1.5"
       />
       <path
-        d="M31 68 50 30l19 38"
-        fill="none"
-        stroke="url(#aurum-g)"
-        strokeWidth="8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M7 16.5L12 6.5L17 16.5"
+        stroke="var(--ink)"
+        strokeWidth="1.75"
+        strokeLinecap="square"
+        strokeLinejoin="miter"
       />
-      <path d="M39 56h22" stroke="url(#aurum-g)" strokeWidth="8" strokeLinecap="round" />
+      <path d="M9.1 13.5H14.9" stroke="var(--accent)" strokeWidth="1.75" strokeLinecap="square" />
     </svg>
   );
 }

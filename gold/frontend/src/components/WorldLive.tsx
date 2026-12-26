@@ -9,8 +9,7 @@ import { basePoints, mergeLive, useLiveSeries } from "../lib/useLiveSeries";
 import type { HistoryPayload } from "../lib/types";
 import { useMarket } from "../state/Market";
 
-/** Panel vàng thế giới: giá spot XAUUSD nhảy theo tick của app (trái)
- * + đồng hồ sức mua/bán TradingView (phải). */
+/** Panel vàng thế giới: giá spot XAUUSD theo tick (trái) + chỉ báo kỹ thuật (phải). */
 export default function WorldLive() {
   const { quotes } = useMarket();
   const quote = quotes["XAUUSD"];
@@ -37,16 +36,16 @@ export default function WorldLive() {
     [hist, live],
   );
   const pct = quote ? changePct(quote.buy, quote.change_buy) : 0;
-  const rising = points.length >= 2
-    ? points[points.length - 1].value >= points[0].value
-    : pct >= 0;
+  const rising =
+    points.length >= 2 ? points[points.length - 1].value >= points[0].value : pct >= 0;
 
   return (
     <div className="world-grid">
       <div>
-        <div className="row row--between" style={{ marginBottom: 10, gap: 12, flexWrap: "wrap" }}>
-          <div className="row">
+        <div className="chart-head-row">
+          <div className="row wrap">
             <span className="price-card__brand">Spot</span>
+            <span className="muted" aria-hidden="true">·</span>
             <span style={{ fontWeight: 600 }}>XAU/USD</span>
             {quote ? (
               <LivePrice value={quote.buy} unit="USD" className="mono world-price" />
@@ -56,30 +55,30 @@ export default function WorldLive() {
             <span className={`chip chip--${pct > 0 ? "up" : pct < 0 ? "down" : "flat"}`}>
               {fmtPct(pct)}
             </span>
-            <span className="meta" style={{ whiteSpace: "nowrap" }}>
-              <span className="dot dot--live" /> đang cập nhật
-            </span>
           </div>
+          <span className="meta" style={{ whiteSpace: "nowrap" }}>
+            Cập nhật mỗi ~30 giây
+          </span>
         </div>
+
         {points.length >= 2 ? (
-          <div className="card" style={{ padding: 6 }}>
-            <ChartView
-              points={points}
-              positive={rising}
-              height={300}
-              unit="USD"
-              fitKey={`xauusd:24h:${hist ? "ready" : "wait"}`}
-            />
-          </div>
+          <ChartView
+            points={points}
+            positive={rising}
+            height={300}
+            unit="USD"
+            fitKey={`xauusd:24h:${hist ? "ready" : "wait"}`}
+          />
         ) : (
           <div className="empty">
             Đang gom dữ liệu biểu đồ thế giới…
             <br />
-            <span className="meta">Đường giá sẽ hiện sau vài tick cập nhật.</span>
+            <span className="meta">Đường giá sẽ hiển thị sau vài lần cập nhật.</span>
           </div>
         )}
-        <p className="meta" style={{ marginTop: 10 }}>
-          Giá spot quốc tế, cập nhật theo mỗi tick của app (~30 giây). Biểu đồ 24 giờ gần nhất.
+
+        <p className="meta" style={{ marginTop: 8, marginBottom: 0 }}>
+          Giá spot quốc tế 24 giờ gần nhất (USD/ounce).
         </p>
       </div>
       <TechGauge />

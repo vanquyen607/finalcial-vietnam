@@ -68,15 +68,18 @@ export default function Settings() {
     setNotify(r);
   };
 
+  const notifyLabel =
+    notify === "granted" ? "Đã cho phép" : notify === "denied" ? "Đã chặn" : "Chưa cấp quyền";
+
   return (
     <div className="page">
       <div className="page-head">
         <div>
           <h1 className="page__title">Cài đặt</h1>
-          <p className="page__sub">Aurum Terminal 1.0.0 · theo dõi giá vàng realtime</p>
+          <p className="page__sub">Tùy chỉnh giao diện, thông báo và cấu hình kết nối dữ liệu.</p>
         </div>
         <div className="page-head__actions">
-          <button className="btn btn--ghost" onClick={() => void refresh()}>
+          <button className="btn btn--ghost btn--sm" onClick={() => void refresh()}>
             Làm mới dữ liệu
           </button>
         </div>
@@ -92,7 +95,7 @@ export default function Settings() {
               <div>
                 <div className="list-row__name">Nguồn giá</div>
                 <div className="list-row__meta">
-                  {status.source === "mock" ? "MOCK (MÔ PHỎNG)" : (status.source || "…").toUpperCase()}
+                  {status.source === "mock" ? "Dữ liệu mô phỏng" : status.source || "Đang khởi tạo"}
                 </div>
               </div>
               <span
@@ -100,17 +103,19 @@ export default function Settings() {
                   status.state === "live" ? "chip--up" : status.state === "error" ? "chip--down" : "chip--flat"
                 }`}
               >
-                {status.state.toUpperCase()}
+                {status.state === "live" ? "Trực tuyến" : status.state === "error" ? "Lỗi" : status.state}
               </span>
             </div>
 
             <div className="list-row">
               <div>
                 <div className="list-row__name">WebSocket</div>
-                <div className="list-row__meta">{connected ? "ĐANG MỞ" : "NGẮT — TỰ KẾT NỐI LẠI"}</div>
+                <div className="list-row__meta">
+                  {connected ? "Đang kết nối" : "Ngắt kết nối — đang tự nối lại"}
+                </div>
               </div>
               <span className={`chip ${connected ? "chip--up" : "chip--down"}`}>
-                {connected ? "LIVE" : "OFF"}
+                {connected ? "Hoạt động" : "Ngắt"}
               </span>
             </div>
 
@@ -118,11 +123,11 @@ export default function Settings() {
               <div>
                 <div className="list-row__name">Lần cập nhật cuối</div>
                 <div className="list-row__meta">
-                  {status.last_success ? fmtClock(status.last_success) : "—"} · {status.polls ?? 0} LẦN
-                  {health ? ` · ${health.clients} CLIENT` : ""}
+                  {status.last_success ? fmtClock(status.last_success) : "—"} · {status.polls ?? 0} lượt
+                  {health ? ` · ${health.clients} kết nối` : ""}
                 </div>
               </div>
-              <span className="mono">{quoteList.length}</span>
+              <span className="mono">{quoteList.length} mã</span>
             </div>
 
             {status.last_error && (
@@ -137,30 +142,30 @@ export default function Settings() {
         </section>
 
         <div>
-          <section className="panel" style={{ marginBottom: 16 }}>
+          <section className="panel">
             <div className="panel__head">
-              <span className="panel__title">Giao diện (Theme)</span>
+              <span className="panel__title">Giao diện hiển thị</span>
             </div>
             <div className="panel__body">
               <div className="list-row">
                 <div>
-                  <div className="list-row__name">Chế độ hiển thị</div>
-                  <div className="list-row__meta">Đồng bộ với hệ thống và app Cổ phiếu</div>
+                  <div className="list-row__name">Chế độ màu</div>
+                  <div className="list-row__meta">Đồng bộ tự động trên toàn bộ hệ thống</div>
                 </div>
-                <div className="list-row__actions">
+                <div className="range-tabs" style={{ marginBottom: 0 }}>
                   <button
                     type="button"
-                    className={`btn btn--sm ${theme === "dark" ? "btn--primary" : "btn--ghost"}`}
-                    onClick={() => setTheme("dark")}
+                    data-active={theme === "light"}
+                    onClick={() => setTheme("light")}
                   >
-                    🌙 Tối
+                    Sáng
                   </button>
                   <button
                     type="button"
-                    className={`btn btn--sm ${theme === "light" ? "btn--primary" : "btn--ghost"}`}
-                    onClick={() => setTheme("light")}
+                    data-active={theme === "dark"}
+                    onClick={() => setTheme("dark")}
                   >
-                    ☀️ Sáng
+                    Tối
                   </button>
                 </div>
               </div>
@@ -175,14 +180,21 @@ export default function Settings() {
               <div className="list-row">
                 <div>
                   <div className="list-row__name">Thông báo trình duyệt</div>
-                  <div className="list-row__meta">TRẠNG THÁI: {String(notify).toUpperCase()}</div>
+                  <div className="list-row__meta">Trạng thái: {notifyLabel}</div>
                 </div>
-                <button className="chip chip--up" onClick={() => void askNotify()}>
-                  {notify === "granted" ? "ĐÃ BẬT" : "BẬT"}
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => void askNotify()}
+                >
+                  {notify === "granted" ? "Đã bật" : "Cho phép"}
                 </button>
               </div>
-              <p className="meta" style={{ marginTop: 12 }}>
-                QUẢN LÝ CẢNH BÁO TẠI <Link to="/alerts" className="up">TRANG CẢNH BÁO</Link>
+              <p className="meta" style={{ marginTop: 12, marginBottom: 0 }}>
+                Quản lý quy tắc thông báo tại{" "}
+                <Link to="/alerts" className="footer-link">
+                  Trang cảnh báo →
+                </Link>
               </p>
             </div>
           </section>
@@ -197,20 +209,20 @@ export default function Settings() {
                   <div className="list-row__name">Cài đặt màn hình chính</div>
                   <div className="list-row__meta">
                     {installed
-                      ? "ĐÃ CÀI — CHẠY OFFLINE"
-                      : "THÊM VÀO MÀN HÌNH CHÍNH ĐỂ CHẠY NHƯ APP"}
+                      ? "Đã cài đặt chế độ ứng dụng"
+                      : "Thêm vào màn hình chính để mở nhanh như ứng dụng gốc"}
                   </div>
                 </div>
                 {!installed && installEvt && (
-                  <button className="chip chip--up" onClick={() => void install()}>
-                    CÀI
+                  <button type="button" className="btn btn--primary btn--sm" onClick={() => void install()}>
+                    Cài đặt
                   </button>
                 )}
               </div>
               <div className="list-row">
                 <div>
                   <div className="list-row__name">Phiên bản</div>
-                  <div className="list-row__meta">1.0.0 · PWA · REACT + NODE.JS</div>
+                  <div className="list-row__meta">Aurum Terminal 1.1.0</div>
                 </div>
               </div>
             </div>
@@ -219,15 +231,12 @@ export default function Settings() {
           <section className="panel">
             <div className="panel__head">
               <span className="panel__title">Bảo mật API</span>
-              <span className={`chip ${token ? "chip--up" : "chip--flat"}`}>
-                {token ? "ĐÃ ĐẶT" : "CHƯA ĐẶT"}
-              </span>
+              <span className="meta">{token ? "Đã cấu hình" : "Chưa đặt"}</span>
             </div>
             <div className="panel__body">
-              <p className="meta" style={{ marginTop: 0, lineHeight: 1.7 }}>
-                SERVER ĐẶT <span className="mono">GOLD_API_TOKEN</span> THÌ DÁN VÀO ĐÂY —
-                PHẦN MỀM SẼ GỬI HEADER <span className="mono">X-API-TOKEN</span> KHI
-                TẠO/XÓA/BẬT-TẮT CẢNH BÁO. BỎ TRỐNG NẾU SERVER KHÔNG BẬT.
+              <p className="meta" style={{ marginTop: 0, lineHeight: 1.6 }}>
+                Nếu server bật biến <span className="mono">GOLD_API_TOKEN</span>, nhập token bên dưới
+                để gửi kèm header <span className="mono">X-Api-Token</span> khi thao tác cảnh báo.
               </p>
               <div className="token-row">
                 <label className="field" style={{ flex: 1, marginBottom: 0 }}>
@@ -237,7 +246,7 @@ export default function Settings() {
                     value={token}
                     autoComplete="off"
                     spellCheck={false}
-                    placeholder="dán GOLD_API_TOKEN ở đây"
+                    placeholder="Nhập GOLD_API_TOKEN nếu cần"
                     onChange={(e) => setToken(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") saveToken();
@@ -245,30 +254,25 @@ export default function Settings() {
                   />
                 </label>
                 <div className="list-row__actions">
-                  <button className="chip chip--up" onClick={saveToken}>
-                    {tokenSaved ? "ĐÃ LƯU" : "LƯU"}
+                  <button type="button" className="btn btn--primary btn--sm" onClick={saveToken}>
+                    {tokenSaved ? "Đã lưu" : "Lưu"}
                   </button>
                   {token && (
                     <button
-                      className="chip chip--flat"
+                      type="button"
+                      className="btn btn--ghost btn--sm"
                       onClick={() => {
                         setApiToken("");
                         setToken("");
                       }}
                     >
-                      XÓA
+                      Xóa
                     </button>
                   )}
                 </div>
               </div>
             </div>
           </section>
-
-          <p className="meta" style={{ marginTop: 18, lineHeight: 1.8 }}>
-            GIÁ VÀNG CHỈ MANG TÍNH THAM KHẢO, KHÔNG PHẢI LỜI KHUYÊN ĐẦU TƯ.
-            <br />
-            DỮ LIỆU: VANG.TODAY · SIMPLIZE · NGỌC THẨM · XAUUSD SPOT.
-          </p>
         </div>
       </div>
     </div>

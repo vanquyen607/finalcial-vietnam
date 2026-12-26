@@ -16,7 +16,7 @@ function NewsMedia({ src, source }: { src: string; source: string }) {
   if (!src || broken) {
     return (
       <div className="news-card__media">
-        <div className="news-card__placeholder">{source || "TIN VÀNG"}</div>
+        <div className="news-card__placeholder">{source || "Tin thị trường"}</div>
       </div>
     );
   }
@@ -68,7 +68,7 @@ export default function News() {
             Tổng hợp tin liên quan vàng từ VnExpress · CafeF · VietnamNet · VTV — bấm để đọc gốc
           </p>
         </div>
-        <span className="meta">{items.length} TIN</span>
+        <span className="meta">{items.length} tin</span>
       </div>
 
       {loading ? (
@@ -110,7 +110,7 @@ export default function News() {
                   <h2 className="news-card__title">{n.title}</h2>
                   <div className="news-card__meta meta">
                     <span>{n.source}</span>
-                    {age !== null && <span>{fmtAgo(age).toUpperCase()}</span>}
+                    {age !== null && <span>{fmtAgo(age)}</span>}
                   </div>
                 </div>
               </a>

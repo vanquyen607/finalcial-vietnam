@@ -19,6 +19,8 @@ const listeners = new Set<(t: Theme) => void>();
 function applyTheme(next: Theme) {
   current = next;
   document.documentElement.setAttribute("data-theme", next);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", next === "dark" ? "#0b0d11" : "#f7f8fa");
   try {
     localStorage.setItem("ck_theme", next);
     localStorage.setItem("aurum_theme", next);

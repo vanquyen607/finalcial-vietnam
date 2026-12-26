@@ -13,7 +13,7 @@ export default function Footer() {
         <div className="site-footer__grid">
           <div className="site-footer__brand">
             <Link to="/" className="site-footer__logo">
-              <Logo size={26} />
+              <Logo size={20} />
               <span>Aurum Terminal</span>
             </Link>
             <p className="site-footer__desc">

@@ -43,8 +43,8 @@ export default function ChartPage() {
           <h1 className="page__title">Biểu đồ giá vàng</h1>
           <p className="page__sub">
             {tvTabs
-              ? "Tab TradingView: biểu đồ chuyên sâu của TradingView · Tab Aurum: giá mua/bán realtime của app"
-              : "Đường nét liền là giá mua vào (xanh khi tăng, đỏ khi giảm), đường đứt nét vàng là giá bán ra · kéo/zoom bằng chuột"}
+              ? "Tab TradingView hiển thị biểu đồ chuyên sâu · Tab Aurum hiển thị lịch sử giá mua/bán trực tiếp."
+              : "Đường liền nét thể hiện giá mua vào, đường nét đứt thể hiện giá bán ra theo khung thời gian chọn."}
           </p>
         </div>
         {tvTabs && (
@@ -59,10 +59,10 @@ export default function ChartPage() {
         )}
       </div>
 
-      <div className="panel" style={{ marginBottom: 18 }}>
+      <div className="panel" style={{ marginBottom: 16 }}>
         <div className="panel__head">
-          <span className="panel__title">Vàng thế giới · realtime</span>
-          <span className="meta">XAUUSD · GIÁ SPOT + SỨC MUA/BÁN</span>
+          <span className="panel__title">Vàng thế giới trực tuyến</span>
+          <span className="meta">XAU/USD · Giá spot và tín hiệu kỹ thuật</span>
         </div>
         <div className="panel__body">
           <WorldLive />
@@ -71,9 +71,9 @@ export default function ChartPage() {
 
       <div className="panel">
         <div className="panel__head">
-          <span className="panel__title">Phân tích kỹ thuật giá vàng</span>
+          <span className="panel__title">Diễn biến giá theo loại vàng</span>
           <span className="meta">
-            {effective === "tv" ? "DỮ LIỆU TRADINGVIEW" : "DỮ LIỆU 30 NGÀY · CẬP NHẬT THEO TICK"}
+            {effective === "tv" ? "Dữ liệu TradingView" : "Lịch sử 30 ngày · cập nhật theo tick"}
           </span>
         </div>
         <div className="panel__body">

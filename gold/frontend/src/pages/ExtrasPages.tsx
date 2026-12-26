@@ -66,7 +66,7 @@ export function SilverPage() {
         </div>
         <div className="hero__actions">
           {age !== null && <span className="meta">Cập nhật {fmtAgo(age)}</span>}
-          <button className="btn btn--ghost" onClick={() => void refresh()}>
+          <button className="btn btn--ghost btn--sm" onClick={() => void refresh()}>
             Làm mới
           </button>
         </div>
@@ -156,7 +156,7 @@ export function SilverPage() {
               </select>
               {(query || brandFilter) && (
                 <button
-                  className="btn btn--ghost"
+                  className="btn btn--ghost btn--sm"
                   onClick={() => {
                     setQuery("");
                     setBrandFilter("");
@@ -257,7 +257,7 @@ export function FuelPage() {
         </div>
         <div className="hero__actions">
           {age !== null && <span className="meta">Cập nhật {fmtAgo(age)}</span>}
-          <button className="btn btn--ghost" onClick={() => void refresh()}>
+          <button className="btn btn--ghost btn--sm" onClick={() => void refresh()}>
             Làm mới
           </button>
         </div>
@@ -315,7 +315,7 @@ export function FuelPage() {
           <section className="panel panel--table">
             <div className="panel__head">
               <span className="panel__title">Bảng giá xăng dầu · {fuel.source}</span>
-              <span className="meta">ĐƠN VỊ: ĐỒNG / LÍT</span>
+              <span className="meta">Đơn vị: đồng / lít</span>
             </div>
             <div className="gold-table-wrap">
               <table className="gold-table">
@@ -402,7 +402,7 @@ export function FxPage() {
         </div>
         <div className="hero__actions">
           {age !== null && <span className="meta">Cập nhật {fmtAgo(age)}</span>}
-          <button className="btn btn--ghost" onClick={() => void refresh()}>
+          <button className="btn btn--ghost btn--sm" onClick={() => void refresh()}>
             Làm mới
           </button>
         </div>
@@ -459,7 +459,7 @@ export function FxPage() {
             <div className="panel__head">
               <span className="panel__title">Bảng tỷ giá ngoại tệ</span>
               <span className="meta">
-                {filtered.length}/{items.length} ngoại tệ · ĐƠN VỊ: VND
+                {filtered.length}/{items.length} ngoại tệ · Đơn vị: VND
               </span>
             </div>
             <div className="filter-bar">
@@ -471,7 +471,7 @@ export function FxPage() {
                 aria-label="Tìm ngoại tệ"
               />
               {query && (
-                <button className="btn btn--ghost" onClick={() => setQuery("")}>
+                <button className="btn btn--ghost btn--sm" onClick={() => setQuery("")}>
                   Xóa lọc
                 </button>
               )}
@@ -493,12 +493,10 @@ export function FxPage() {
                     const spread = c.buy != null && c.sell != null ? c.sell - c.buy : null;
                     return (
                       <tr key={c.code}>
-                        <td className="gt-brand gt-col-brand">
-                          <b>{c.code}</b>
-                        </td>
+                        <td className="gt-brand gt-col-brand">{c.code}</td>
                         <td className="gt-col-name">
-                          <span className="gt-name">{c.code}</span>
-                          <span className="gt-code">{c.name}</span>
+                          <span className="gt-name">{c.name}</span>
+                          <span className="gt-code">{c.code}</span>
                         </td>
                         <td className="num bid">
                           {fmtFx(c.buy)}
@@ -603,7 +601,7 @@ export function MarketPage() {
         </div>
         <div className="hero__actions">
           {age !== null && <span className="meta">Cập nhật {fmtAgo(age)}</span>}
-          <button className="btn btn--ghost" onClick={() => void refresh()}>
+          <button className="btn btn--ghost btn--sm" onClick={() => void refresh()}>
             Làm mới
           </button>
         </div>
@@ -668,7 +666,7 @@ export function MarketPage() {
             <section className="panel panel--table">
               <div className="panel__head">
                 <span className="panel__title">Chứng khoán Việt Nam · {indices.source}</span>
-                <span className="meta">PHIÊN GẦN NHẤT</span>
+                <span className="meta">Phiên gần nhất</span>
               </div>
               <div className="gold-table-wrap">
                 <table className="gold-table">
@@ -706,7 +704,7 @@ export function MarketPage() {
             <section className="panel panel--table">
               <div className="panel__head">
                 <span className="panel__title">Tiền số · {crypto.source}</span>
-                <span className="meta">BIẾN ĐỘNG 24H</span>
+                <span className="meta">Biến động 24 giờ</span>
               </div>
               <div className="gold-table-wrap">
                 <table className="gold-table">
@@ -744,7 +742,7 @@ export function MarketPage() {
             <section className="panel panel--table">
               <div className="panel__head">
                 <span className="panel__title">Dầu thô thế giới · {oil.source}</span>
-                <span className="meta">USD / THÙNG</span>
+                <span className="meta">USD / thùng</span>
               </div>
               <div className="gold-table-wrap">
                 <table className="gold-table">
@@ -780,7 +778,7 @@ export function MarketPage() {
             <section className="panel panel--table">
               <div className="panel__head">
                 <span className="panel__title">Chỉ số toàn cầu · {globalIdx.source}</span>
-                <span className="meta">TÁC ĐỘNG TỚI VÀNG</span>
+                <span className="meta">Tác động tới giá vàng</span>
               </div>
               <div className="gold-table-wrap">
                 <table className="gold-table">
@@ -819,7 +817,7 @@ export function MarketPage() {
             <section className="panel panel--table">
               <div className="panel__head">
                 <span className="panel__title">Lãi suất tiết kiệm · {rates.source}</span>
-                <span className="meta">%/NĂM · Ô ĐẬM = CAO NHẤT KỲ HẠN</span>
+                <span className="meta">%/năm · chữ màu vàng là mức cao nhất kỳ hạn</span>
               </div>
               <div className="gold-table-wrap">
                 <table className="gold-table">

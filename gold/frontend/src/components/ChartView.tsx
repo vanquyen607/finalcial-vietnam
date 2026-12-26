@@ -15,21 +15,21 @@ interface Props {
   secondary?: ChartPoint[];
   height?: number;
   positive?: boolean;
-  /** Đơn vị giá để định dạng trục (VND → 140.500.000, USD → 4.183,00) */
+  /** Đơn vị giá để định dạng trục (VND → 140,5 tr, USD → 4.183,00) */
   unit?: string;
-  /** Đổi giá trị này (vd. đổi mã/khoảng thời gian) thì mới fit lại chart —
-   *  để tick realtime không kéo reset zoom mỗi giây. */
+  /** Đổi giá trị này (vd. đổi mã/khoảng thời gian) thì mới fit lại chart */
   fitKey?: string;
 }
 
-// Aurum luxury: đường giá chính là vàng kim; tham chiếu = hairline trung tính.
-const GOLD_LINE = { light: "#A8842A", dark: "#D6B24C" };
-const SEC_LINE = { light: "#A99E86", dark: "#5D616A" };
-const TEXT = { light: "#3B3D42", dark: "#B8B5AD" };
-const GRID = { light: "#E8E4DB", dark: "#2A2C31" };
-const CROSS = { light: "#A39D90", dark: "#4E5158" };
-const CROSS_BG = { light: "#F7F6F2", dark: "#232529" };
-const SCALE = { light: "#E0DBD2", dark: "#33353A" };
+const GOLD_LINE = { light: "#9A7012", dark: "#D4AE48" };
+const GOLD_TOP = { light: "rgba(154, 112, 18, 0.14)", dark: "rgba(212, 174, 72, 0.16)" };
+const GOLD_BOTTOM = { light: "rgba(154, 112, 18, 0.0)", dark: "rgba(212, 174, 72, 0.0)" };
+const SEC_LINE = { light: "#8C94A3", dark: "#636D80" };
+const TEXT = { light: "#525A69", dark: "#9AA3B5" };
+const GRID = { light: "#ECEEF2", dark: "#1D222D" };
+const CROSS = { light: "#9BA3B2", dark: "#4A5264" };
+const CROSS_BG = { light: "#111318", dark: "#222734" };
+const SCALE = { light: "#E2E5EB", dark: "#222734" };
 
 export default function ChartView({
   points,
@@ -41,11 +41,10 @@ export default function ChartView({
 }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const mainRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const mainRef = useRef<ISeriesApi<"Area"> | null>(null);
   const secRef = useRef<ISeriesApi<"Line"> | null>(null);
   const { theme } = useTheme();
   const isLight = theme === "light";
-  // undefined → lần set data đầu tiên luôn fit toàn bộ dữ liệu
   const fitRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
@@ -55,13 +54,10 @@ export default function ChartView({
       unit === "USD"
         ? ({ type: "price", precision: 2, minMove: 0.01 } as const)
         : ({ type: "price", precision: 0, minMove: 1000 } as const);
-    // Nhãn trục giá gọn: 140.500.000 -> "140,5 tr", 4.183,2 -> "4.183,20".
     const priceFormatter = (p: number) =>
       unit === "USD"
         ? p.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
         : `${(p / 1_000_000).toFixed(1).replace(".", ",")} tr`;
-    // Giá vàng đứng yên vài giờ khiến trục co về ±vài nghìn đồng; ép tối thiểu
-    // để biểu đồ không "phóng to nhiễu" và không thành một khối màu.
     const minRange = unit === "USD" ? 2 : 400_000;
     const autoscaleInfoProvider = (original: () => AutoscaleInfo | null): AutoscaleInfo | null => {
       const res = original();
@@ -80,7 +76,7 @@ export default function ChartView({
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: isLight ? TEXT.light : TEXT.dark,
-        fontFamily: "'Chivo Mono', monospace",
+        fontFamily: "'IBM Plex Mono', monospace",
         fontSize: 11,
       },
       grid: {
@@ -89,20 +85,36 @@ export default function ChartView({
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: isLight ? CROSS.light : CROSS.dark, width: 1, style: LineStyle.Dashed, labelBackgroundColor: isLight ? CROSS_BG.light : CROSS_BG.dark },
-        horzLine: { color: isLight ? CROSS.light : CROSS.dark, width: 1, style: LineStyle.Dashed, labelBackgroundColor: isLight ? CROSS_BG.light : CROSS_BG.dark },
+        vertLine: {
+          color: isLight ? CROSS.light : CROSS.dark,
+          width: 1,
+          style: LineStyle.Dashed,
+          labelBackgroundColor: isLight ? CROSS_BG.light : CROSS_BG.dark,
+        },
+        horzLine: {
+          color: isLight ? CROSS.light : CROSS.dark,
+          width: 1,
+          style: LineStyle.Dashed,
+          labelBackgroundColor: isLight ? CROSS_BG.light : CROSS_BG.dark,
+        },
       },
       rightPriceScale: { borderColor: isLight ? SCALE.light : SCALE.dark },
-      timeScale: { borderColor: isLight ? SCALE.light : SCALE.dark, timeVisible: true, secondsVisible: false },
+      timeScale: {
+        borderColor: isLight ? SCALE.light : SCALE.dark,
+        timeVisible: true,
+        secondsVisible: false,
+      },
       handleScroll: false,
       handleScale: false,
     });
     chartRef.current = chart;
 
     const lineColor = isLight ? GOLD_LINE.light : GOLD_LINE.dark;
-    mainRef.current = chart.addLineSeries({
+    mainRef.current = chart.addAreaSeries({
       priceFormat,
-      color: lineColor,
+      lineColor,
+      topColor: isLight ? GOLD_TOP.light : GOLD_TOP.dark,
+      bottomColor: isLight ? GOLD_BOTTOM.light : GOLD_BOTTOM.dark,
       lineWidth: 2,
       priceLineVisible: false,
       lastValueVisible: true,
@@ -115,7 +127,7 @@ export default function ChartView({
         priceFormat,
         color: isLight ? SEC_LINE.light : SEC_LINE.dark,
         lineWidth: 1,
-        lineStyle: LineStyle.Dotted,
+        lineStyle: LineStyle.Dashed,
         priceLineVisible: false,
         lastValueVisible: false,
         crosshairMarkerVisible: false,
@@ -127,11 +139,9 @@ export default function ChartView({
         width: el.clientWidth,
         height: el.clientHeight || height,
       });
-      // Đổi bề rộng (xoay máy/zoom) phải fit lại, nếu không chỉ thấy vài ngày cuối.
       chart.timeScale().fitContent();
     });
     ro.observe(el);
-    // chart mới → lần set data kế tiếp phải fit lại
     fitRef.current = undefined;
     return () => {
       ro.disconnect();
@@ -153,15 +163,23 @@ export default function ChartView({
         horzLines: { color: isLight ? GRID.light : GRID.dark },
       },
       crosshair: {
-        vertLine: { color: isLight ? CROSS.light : CROSS.dark, labelBackgroundColor: isLight ? CROSS_BG.light : CROSS_BG.dark },
-        horzLine: { color: isLight ? CROSS.light : CROSS.dark, labelBackgroundColor: isLight ? CROSS_BG.light : CROSS_BG.dark },
+        vertLine: {
+          color: isLight ? CROSS.light : CROSS.dark,
+          labelBackgroundColor: isLight ? CROSS_BG.light : CROSS_BG.dark,
+        },
+        horzLine: {
+          color: isLight ? CROSS.light : CROSS.dark,
+          labelBackgroundColor: isLight ? CROSS_BG.light : CROSS_BG.dark,
+        },
       },
       rightPriceScale: { borderColor: isLight ? SCALE.light : SCALE.dark },
       timeScale: { borderColor: isLight ? SCALE.light : SCALE.dark },
     });
     const lineColor = isLight ? GOLD_LINE.light : GOLD_LINE.dark;
     mainRef.current?.applyOptions({
-      color: lineColor,
+      lineColor,
+      topColor: isLight ? GOLD_TOP.light : GOLD_TOP.dark,
+      bottomColor: isLight ? GOLD_BOTTOM.light : GOLD_BOTTOM.dark,
       crosshairMarkerBorderColor: lineColor,
       crosshairMarkerBackgroundColor: lineColor,
     });
@@ -170,8 +188,6 @@ export default function ChartView({
 
   useEffect(() => {
     if (!mainRef.current) return;
-    // lightweight-charts hiển thị mốc giờ theo UTC; cộng bù offset để trục giờ
-    // khớp giờ Việt Nam (UTC+7) thay vì lệch 7 tiếng.
     const tzShift = -new Date().getTimezoneOffset() * 60;
     const toTime = (t: number | string) => (typeof t === "number" ? t + tzShift : t);
     const data = points.map((p) => ({ time: toTime(p.time) as never, value: p.value }));
@@ -182,7 +198,9 @@ export default function ChartView({
       if (shouldFit) chartRef.current?.timeScale().fitContent();
     }
     if (secRef.current && secondary) {
-      secRef.current.setData(secondary.map((p) => ({ time: toTime(p.time) as never, value: p.value })));
+      secRef.current.setData(
+        secondary.map((p) => ({ time: toTime(p.time) as never, value: p.value })),
+      );
     }
   }, [points, secondary, fitKey]);
 

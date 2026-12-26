@@ -111,7 +111,7 @@ export default function Alerts() {
           </p>
         </div>
         <div className="page-head__actions">
-          <button className="btn btn--ghost" onClick={() => void askNotify()}>
+          <button className="btn btn--ghost btn--sm" onClick={() => void askNotify()}>
             Bật thông báo trình duyệt
           </button>
         </div>
@@ -195,7 +195,7 @@ export default function Alerts() {
         <section className="panel">
           <div className="panel__head">
             <span className="panel__title">Danh sách cảnh báo · {items.length}</span>
-            <span className="meta">MỖI MÃ CHỈ BÁO 1 LẦN / NGÀY</span>
+            <span className="meta">Mỗi mã báo 1 lần / ngày</span>
           </div>
           <div className="panel__body">
             {items.length === 0 ? (
@@ -213,24 +213,30 @@ export default function Alerts() {
                         <span className={a.direction === "up" ? "up" : "down"}>
                           {a.target_price != null
                             ? `${a.direction === "up" ? "≥" : "≤"} ${fmtPrice(a.target_price, q?.unit ?? "VND")}`
-                            : `${a.direction === "up" ? "↑ tăng" : "↓ giảm"} ≥ ${a.threshold}%`}
+                            : `${a.direction === "up" ? "tăng" : "giảm"} ≥ ${a.threshold}%`}
                         </span>
                       </div>
                       <div className="list-row__meta">
-                        HIỆN <span className={tone(pct)}>{fmtPct(pct)}</span>
+                        Hiện tại <span className={tone(pct)}>{fmtPct(pct)}</span>
                         {a.note ? ` · ${a.note}` : ""}
-                        {a.triggered_at ? ` · ĐÃ KÍCH HOẠT ${fmtClock(a.triggered_at)}` : ""}
+                        {a.triggered_at ? ` · Đã kích hoạt ${fmtClock(a.triggered_at)}` : ""}
                       </div>
                     </div>
                     <div className="list-row__actions">
                       <button
-                        className={`chip ${a.active ? "chip--up" : "chip--flat"}`}
+                        type="button"
+                        className="btn btn--sm btn--ghost"
                         onClick={() => void toggle(a)}
                       >
-                        {a.active ? "ĐANG BẬT" : "TẠM DỪNG"}
+                        <span className={`dot ${a.active ? "dot--live" : ""}`} />
+                        {a.active ? "Đang bật" : "Tạm dừng"}
                       </button>
-                      <button className="chip chip--down" onClick={() => void remove(a.id)}>
-                        XÓA
+                      <button
+                        type="button"
+                        className="btn btn--sm btn--danger"
+                        onClick={() => void remove(a.id)}
+                      >
+                        Xóa
                       </button>
                     </div>
                   </div>

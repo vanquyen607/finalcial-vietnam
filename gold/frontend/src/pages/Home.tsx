@@ -13,7 +13,6 @@ import type { Alert, NewsItem } from "../lib/types";
 import { ageSeconds, useNow } from "../lib/useNow";
 import { useMarket } from "../state/Market";
 
-/** Giá trị cảnh báo đã định dạng: "≥ 140.000.000" hoặc "↑ 1%". */
 function alertValue(a: Alert): string {
   if (a.target_price != null) {
     const sign = a.direction === "up" ? "≥" : "≤";
@@ -23,7 +22,7 @@ function alertValue(a: Alert): string {
 }
 
 export default function Home() {
-  const { quoteList, metaByCode, brands, status, connected, loading, refresh } = useMarket();
+  const { quoteList, metaByCode, brands, status, loading, refresh } = useMarket();
   const now = useNow(1000);
   const age = ageSeconds(status.last_success, now);
 
@@ -37,9 +36,8 @@ export default function Home() {
 
   const sjcPct = sjc ? changePct(sjc.buy, sjc.change_buy) : 0;
   const sjcTone = sjc ? tone(sjc.change_buy) : "flat";
-  const spread = sjc ? sjc.sell - sjc.buy : null;
+  const spread = sjc ? Math.abs(sjc.sell - sjc.buy) : null;
 
-  /* ---------- filter (tìm kiếm + thương hiệu) ---------- */
   const [query, setQuery] = useState("");
   const [brandFilter, setBrandFilter] = useState("");
 
@@ -58,7 +56,6 @@ export default function Home() {
     });
   }, [quoteList, metaByCode, query, brandFilter]);
 
-  /* ---------- side column: tin nổi bật + cảnh báo ---------- */
   const [news, setNews] = useState<NewsItem[]>([]);
   const [newsLoading, setNewsLoading] = useState(true);
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -70,9 +67,7 @@ export default function Home() {
       .then((d) => {
         if (alive) setNews(d.items);
       })
-      .catch(() => {
-        /* API news lỗi -> để trống, không crash trang */
-      })
+      .catch(() => undefined)
       .finally(() => {
         if (alive) setNewsLoading(false);
       });
@@ -81,9 +76,7 @@ export default function Home() {
       .then((d) => {
         if (alive) setAlerts(d.items.filter((a) => a.active).slice(0, 6));
       })
-      .catch(() => {
-        /* bỏ qua */
-      });
+      .catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -95,15 +88,14 @@ export default function Home() {
 
       <div className="hero">
         <div>
-          <h1 className="hero__title">Giá vàng hôm nay</h1>
+          <h1 className="hero__title">Bảng giá vàng trực tuyến</h1>
           <p className="hero__sub">
-            So sánh {brandCount || "các"} thương hiệu tại Việt Nam · cập nhật realtime.
+            Theo dõi {brandCount || "các"} thương hiệu tại Việt Nam và giá vàng spot quốc tế.
           </p>
         </div>
         <div className="hero__actions">
-          <span className="meta">{connected ? "Realtime" : "Đang kết nối lại"}</span>
-          {age !== null && <span className="meta">{fmtAgo(age)}</span>}
-          <button className="btn btn--ghost" onClick={() => void refresh()}>
+          {age !== null && <span className="meta">Cập nhật {fmtAgo(age)}</span>}
+          <button className="btn btn--ghost btn--sm" onClick={() => void refresh()}>
             Làm mới
           </button>
         </div>
@@ -120,35 +112,45 @@ export default function Home() {
           <div className="hero-stats">
             <div className="hero-stat hero-stat--primary">
               <div className="hero-stat__head">
-                <span className="hero-stat__label">SJC bán ra</span>
+                <span className="hero-stat__label">SJC 9999 bán ra</span>
                 <strong>{sjc ? fmtPrice(sjc.sell, sjc.unit) : "—"}</strong>
               </div>
-              {sjc && (
-                <span className={`chip chip--${sjcTone}`}>
-                  {fmtSigned(sjc.change_buy, sjc.unit)} ({fmtPct(sjcPct)})
-                </span>
-              )}
+              <div className="hero-stat__foot">
+                {sjc ? (
+                  <span className={`chip chip--${sjcTone}`}>
+                    {fmtSigned(sjc.change_buy, sjc.unit)} ({fmtPct(sjcPct)})
+                  </span>
+                ) : (
+                  <span className="hero-stat__hint">VND / lượng</span>
+                )}
+              </div>
             </div>
+
             <div className="hero-stat">
-              <span className="hero-stat__label">Vàng thế giới</span>
+              <span className="hero-stat__label">Vàng thế giới (XAU/USD)</span>
               <strong>{world ? fmtPrice(world.buy, world.unit) : "—"}</strong>
-              <span className="hero-stat__hint">USD/ounce</span>
+              <span className="hero-stat__hint">USD / ounce</span>
             </div>
+
             <div className="hero-stat">
               <span className="hero-stat__label">Chênh lệch mua / bán</span>
               <strong>{spread !== null ? fmtPrice(spread, "VND") : "—"}</strong>
-              <span className="hero-stat__hint">SJC 1 lượng</span>
+              <span className="hero-stat__hint">SJC 1 lượng (VND)</span>
             </div>
+
             <div className="hero-stat">
-              <span className="hero-stat__label">Biến động</span>
+              <span className="hero-stat__label">Biến động phiên</span>
               <strong>
-                <span className="up">▲ {upCount}</span> <span className="down">▼ {downCount}</span>
+                <span className="up">+{upCount}</span>
+                <span className="muted" style={{ margin: "0 6px", fontWeight: 400 }}>/</span>
+                <span className="down">−{downCount}</span>
               </strong>
-              <span className="hero-stat__hint">─ {flatCount} đi ngang</span>
+              <span className="hero-stat__hint">{flatCount} đi ngang</span>
             </div>
+
             <div className="hero-stat">
-              <span className="hero-stat__label">Đang theo dõi</span>
-              <strong>{quoteList.length} loại</strong>
+              <span className="hero-stat__label">Phạm vi theo dõi</span>
+              <strong>{quoteList.length} mã</strong>
               <span className="hero-stat__hint">{brandCount} thương hiệu</span>
             </div>
           </div>
@@ -159,13 +161,13 @@ export default function Home() {
             <div className="dash-main">
               <section className="panel">
                 <div className="panel__head">
-                  <span className="panel__title">Biểu đồ giá</span>
+                  <span className="panel__title">Biểu đồ diễn biến giá</span>
                   <span className="meta">
                     {status.source ? `Nguồn ${status.source}` : "Đang tải"}
                   </span>
                 </div>
                 <div className="panel__body">
-                  <PriceChart compact height={340} defaultRange="7d" />
+                  <PriceChart compact height={330} defaultRange="7d" />
                 </div>
               </section>
 
@@ -175,8 +177,8 @@ export default function Home() {
             <aside className="dash-side">
               <section className="panel">
                 <div className="panel__head">
-                  <span className="panel__title">Sức mua vàng thế giới</span>
-                  <span className="meta">TRADINGVIEW</span>
+                  <span className="panel__title">Tín hiệu kỹ thuật</span>
+                  <span className="meta">TradingView</span>
                 </div>
                 <div className="panel__body">
                   <TechGauge compact />
@@ -185,7 +187,7 @@ export default function Home() {
 
               <section className="panel">
                 <div className="panel__head">
-                  <span className="panel__title">Tin nổi bật</span>
+                  <span className="panel__title">Tin tức thị trường</span>
                   <span className="meta">{news.length} tin</span>
                 </div>
                 <div className="panel__body">
@@ -193,8 +195,8 @@ export default function Home() {
                     <div className="skeleton-news-lines" aria-busy="true" aria-label="Đang tải tin">
                       {[0, 1, 2, 3].map((i) => (
                         <div key={i} className="news-line">
-                          <span className="skeleton skeleton-line" style={{ width: "92%", height: 14 }} />
-                          <span className="skeleton skeleton-line" style={{ width: "42%", height: 11, marginTop: 6 }} />
+                          <span className="skeleton skeleton-line" style={{ width: "92%", height: 13 }} />
+                          <span className="skeleton skeleton-line" style={{ width: "42%", height: 10, marginTop: 6 }} />
                         </div>
                       ))}
                     </div>
@@ -247,7 +249,7 @@ export default function Home() {
                     ))
                   )}
                   <div className="side-foot">
-                    <span className="meta">Đặt ngưỡng giá</span>
+                    <span className="meta">Theo dõi ngưỡng giá</span>
                     <Link to="/alerts">Quản lý →</Link>
                   </div>
                 </div>
@@ -257,10 +259,10 @@ export default function Home() {
 
           <section className="panel panel--table">
             <div className="panel__head">
-              <span className="panel__title">Bảng giá vàng</span>
+              <span className="panel__title">Bảng giá chi tiết</span>
               <span className="meta">
                 {filtered.length === quoteList.length
-                  ? `${quoteList.length} loại, ${brandCount} thương hiệu`
+                  ? `${quoteList.length} loại · ${brandCount} thương hiệu`
                   : `${filtered.length}/${quoteList.length} loại`}
               </span>
             </div>
@@ -286,7 +288,7 @@ export default function Home() {
               </select>
               {(query || brandFilter) && (
                 <button
-                  className="btn btn--ghost"
+                  className="btn btn--ghost btn--sm"
                   onClick={() => {
                     setQuery("");
                     setBrandFilter("");

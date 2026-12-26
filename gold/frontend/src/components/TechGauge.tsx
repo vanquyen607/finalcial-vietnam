@@ -2,23 +2,21 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import type { TechnicalsPayload } from "../lib/types";
 
-/** Đồng hồ sức mua/bán vàng thế giới — điểm Recommend gốc của TradingView
- * (tổng hợp RSI, MACD, MA…), vẽ native theo theme của app. */
-
-const TFS: { key: string; label: string }[] = [
-  { key: "60", label: "1 giờ" },
-  { key: "240", label: "4 giờ" },
-  { key: "1D", label: "Ngày" },
+const TFS: { key: string; label: string; short: string }[] = [
+  { key: "60", label: "1 giờ", short: "1H" },
+  { key: "240", label: "4 giờ", short: "4H" },
+  { key: "1D", label: "1 ngày", short: "1D" },
 ];
+
+const SEG_KEYS = ["strong_sell", "sell", "neutral", "buy", "strong_buy"] as const;
 
 const SEG_COLORS = [
   "var(--down)",
-  "color-mix(in srgb, var(--down) 55%, var(--paper))",
+  "color-mix(in srgb, var(--down) 52%, var(--muted))",
   "var(--ink-rule)",
-  "color-mix(in srgb, var(--up) 55%, var(--paper))",
+  "color-mix(in srgb, var(--up) 52%, var(--muted))",
   "var(--up)",
 ];
-const SEG_LABELS = ["Bán mạnh", "Bán", "Trung lập", "Mua", "Mua mạnh"];
 
 export function ratingOf(v: number): { key: string; label: string } {
   if (v <= -0.5) return { key: "strong_sell", label: "Bán mạnh" };
@@ -31,11 +29,9 @@ export function ratingOf(v: number): { key: string; label: string } {
 function ratingColor(key: string): string {
   switch (key) {
     case "strong_sell":
-      return "var(--down)";
     case "sell":
-      return "color-mix(in srgb, var(--down) 70%, var(--ink))";
+      return "var(--down)";
     case "buy":
-      return "color-mix(in srgb, var(--up) 75%, var(--ink))";
     case "strong_buy":
       return "var(--up)";
     default:
@@ -43,7 +39,6 @@ function ratingColor(key: string): string {
   }
 }
 
-/** Cung tròn từ góc a0→a1 (độ, 180 = trái, 0 = phải) trên nửa vòng tròn. */
 function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): string {
   const p = (a: number) => {
     const rad = (a * Math.PI) / 180;
@@ -51,13 +46,14 @@ function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): str
   };
   const [x0, y0] = p(a0);
   const [x1, y1] = p(a1);
-  return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
 
 function Meter({ label, value }: { label: string; value: number | null }) {
   if (value === null) return null;
   const r = ratingOf(value);
-  const left = ((value + 1) / 2) * 100;
+  const clamped = Math.max(-1, Math.min(1, value));
+  const left = ((clamped + 1) / 2) * 100;
   return (
     <div className="gauge-meter">
       <span className="gauge-meter__name">{label}</span>
@@ -86,7 +82,7 @@ export function useTechnicals(): TechnicalsPayload | null {
         /* giữ bản cũ; lần tải sau thử lại */
       }
     };
-    load();
+    void load();
     const t = window.setInterval(load, 60_000);
     return () => {
       alive = false;
@@ -100,70 +96,122 @@ export default function TechGauge({ compact = false }: { compact?: boolean }) {
   const data = useTechnicals();
   const [tf, setTf] = useState("1D");
 
-  if (!data) return <div className="empty">Đang tải chỉ số kỹ thuật…</div>;
+  if (!data) return <div className="empty">Đang tải chỉ báo kỹ thuật…</div>;
   const frame = data.frames[tf] ?? data.frames["1D"];
   if (!frame) return <div className="empty">Chưa có dữ liệu kỹ thuật.</div>;
 
-  // value −1…+1 -> góc kim 180°…0°
-  const angle = 180 - ((frame.all + 1) / 2) * 180;
-  const rad = (angle * Math.PI) / 180;
-  const cx = 100;
-  const cy = 96;
-  const needleLen = 58;
-  const nx = cx + needleLen * Math.cos(rad);
-  const ny = cy - needleLen * Math.sin(rad);
+  const clampedAll = Math.max(-1, Math.min(1, frame.all));
+  const angleDeg = 180 - ((clampedAll + 1) / 2) * 180;
+  const rad = (angleDeg * Math.PI) / 180;
+  const cx = 110;
+  const cy = 104;
+  const rArc = 82;
+  const needleLen = 68;
+  const tipX = cx + needleLen * Math.cos(rad);
+  const tipY = cy - needleLen * Math.sin(rad);
+  const perpX = Math.sin(rad) * 2.4;
+  const perpY = Math.cos(rad) * 2.4;
+  const baseLeftX = cx - perpX;
+  const baseLeftY = cy - perpY;
+  const baseRightX = cx + perpX;
+  const baseRightY = cy + perpY;
   const color = ratingColor(frame.rating);
+
+  const ticks = [0, 36, 72, 90, 108, 144, 180];
 
   return (
     <div className="gauge">
-      {!compact && (
-        <div className="range-tabs" style={{ justifyContent: "center", marginBottom: 6 }}>
+      <div className="gauge__head">
+        <span className="meta">XAU/USD</span>
+        <div className="range-tabs" style={{ marginBottom: 0 }}>
           {TFS.map((t) => (
             <button key={t.key} data-active={tf === t.key} onClick={() => setTf(t.key)}>
-              {t.label}
+              {compact ? t.short : t.label}
             </button>
           ))}
         </div>
-      )}
-      <svg className="gauge__svg" viewBox="-20 -20 240 140" role="img" aria-label={frame.label}>
-        {SEG_COLORS.map((c, i) => (
-          <path
-            key={i}
-            d={arcPath(cx, cy, 78, 180 - i * 36, 180 - (i + 1) * 36 + 2)}
-            fill="none"
-            stroke={c}
-            strokeWidth={13}
-            strokeLinecap="round"
-            opacity={frame.rating === ["strong_sell", "sell", "neutral", "buy", "strong_buy"][i] ? 1 : 0.38}
-          />
-        ))}
-        <line x1={cx} y1={cy} x2={nx.toFixed(1)} y2={ny.toFixed(1)} stroke="var(--ink)" strokeWidth={3} strokeLinecap="round" />
-        <circle cx={cx} cy={cy} r={5.5} fill="var(--ink)" />
-        {SEG_LABELS.map((s, i) => {
-          const a = ((180 - (i * 36 + 18)) * Math.PI) / 180;
-          const tx = cx + 97 * Math.cos(a);
-          const ty = cy - 97 * Math.sin(a);
+      </div>
+
+      <svg className="gauge__svg" viewBox="0 8 220 106" role="img" aria-label={frame.label}>
+        {/* Subtle inner reference arc */}
+        <path
+          d={arcPath(cx, cy, rArc - 11, 180, 0)}
+          fill="none"
+          stroke="var(--rule)"
+          strokeWidth={1}
+        />
+
+        {/* Crisp radial tick marks */}
+        {ticks.map((deg) => {
+          const a = (deg * Math.PI) / 180;
+          const isMid = deg === 90;
+          const rIn = rArc - (isMid ? 14 : 11);
+          const rOut = rArc - 6;
           return (
-            <text key={s} x={tx.toFixed(1)} y={(ty + 3).toFixed(1)} textAnchor="middle" className="gauge__seg-label">
-              {s}
-            </text>
+            <line
+              key={deg}
+              x1={(cx + rIn * Math.cos(a)).toFixed(1)}
+              y1={(cy - rIn * Math.sin(a)).toFixed(1)}
+              x2={(cx + rOut * Math.cos(a)).toFixed(1)}
+              y2={(cy - rOut * Math.sin(a)).toFixed(1)}
+              stroke={isMid ? "var(--ink-rule)" : "var(--rule)"}
+              strokeWidth={isMid ? 1.5 : 1}
+            />
           );
         })}
+
+        {/* 5 precision architectural arc segments */}
+        {SEG_COLORS.map((c, i) => {
+          const start = 180 - i * 36 - (i === 0 ? 0 : 1.4);
+          const end = 180 - (i + 1) * 36 + (i === 4 ? 0 : 1.4);
+          const active = frame.rating === SEG_KEYS[i];
+          return (
+            <path
+              key={SEG_KEYS[i]}
+              d={arcPath(cx, cy, rArc, start, end)}
+              fill="none"
+              stroke={c}
+              strokeWidth={active ? 7.5 : 5.5}
+              strokeLinecap="butt"
+              opacity={active ? 1 : 0.34}
+            />
+          );
+        })}
+
+        {/* Tapered precision pointer needle */}
+        <polygon
+          points={`${tipX.toFixed(1)},${tipY.toFixed(1)} ${baseLeftX.toFixed(1)},${baseLeftY.toFixed(1)} ${baseRightX.toFixed(1)},${baseRightY.toFixed(1)}`}
+          fill="var(--ink)"
+        />
+        <circle cx={cx} cy={cy} r={4.5} fill="var(--surface-1)" stroke="var(--ink)" strokeWidth={1.75} />
+        <circle cx={cx} cy={cy} r={1.6} fill="var(--ink)" />
       </svg>
-      <div className="gauge__label" style={{ color }}>
-        {frame.label}
-        <span className="gauge__value">{frame.all > 0 ? "+" : ""}{frame.all.toFixed(2)}</span>
+
+      <div className="gauge__scale-labels" aria-hidden="true">
+        <span>Bán mạnh</span>
+        <span>Trung lập</span>
+        <span>Mua mạnh</span>
       </div>
-      {!compact && (
-        <div className="gauge__sub">
-          <Meter label="Chỉ báo dao động" value={frame.other} />
-          <Meter label="Đường trung bình" value={frame.ma} />
-        </div>
-      )}
-      <p className="meta" style={{ marginTop: 8 }}>
-        Khung {TFS.find((t) => t.key === tf)?.label ?? tf} · TradingView
-        {data.stale ? " · dữ liệu cũ" : ""}
-      </p>
+
+      <div className="gauge__readout">
+        <span className="gauge__label" style={{ color }}>
+          {frame.label}
+        </span>
+        <span className="gauge__value">
+          {frame.all > 0 ? "+" : ""}
+          {frame.all.toFixed(2)}
+        </span>
+      </div>
+
+      <div className="gauge__sub">
+        <Meter label="Dao động" value={frame.other} />
+        <Meter label="Trung bình động" value={frame.ma} />
+      </div>
+
+      <div className="gauge__foot">
+        <span>Khung {TFS.find((t) => t.key === tf)?.label ?? tf}</span>
+        <span>{data.stale ? "Dữ liệu lưu đệm" : "TradingView"}</span>
+      </div>
     </div>
   );
 }

@@ -49,7 +49,7 @@ export default function PremiumPanel() {
         <span className="panel__title">Chênh lệch SJC – thế giới</span>
         <span className="meta">
           USD/VND {Math.round(data.fx.usd_vnd).toLocaleString("vi-VN")}
-          {fxAge !== null ? ` · TỶ GIÁ ${fmtAgo(fxAge).toUpperCase()}` : ""}
+          {fxAge !== null ? ` · cập nhật ${fmtAgo(fxAge)}` : ""}
         </span>
       </div>
       <div className="panel__body">
@@ -57,7 +57,8 @@ export default function PremiumPanel() {
           <div className="stat">
             <div className="stat__k">SJC cao hơn thế giới</div>
             <div className={`stat__v ${data.gap_abs >= 0 ? "up" : "down"}`}>
-              {fmtSigned(data.gap_abs, "VND")} · {fmtPct(data.gap_pct)}
+              {fmtSigned(data.gap_abs, "VND")}
+              <span className="stat__sub">({fmtPct(data.gap_pct)})</span>
             </div>
           </div>
           <div className="stat">
@@ -65,14 +66,14 @@ export default function PremiumPanel() {
             <div className="stat__v">{fmtPrice(data.sjc.sell, "VND")}</div>
           </div>
           <div className="stat">
-            <div className="stat__k">Thế giới quy đổi /lượng</div>
+            <div className="stat__k">Thế giới quy đổi / lượng</div>
             <div className="stat__v">{fmtPrice(data.world_vnd_luong, "VND")}</div>
           </div>
         </div>
-        <p className="meta" style={{ marginTop: 12 }}>
-          TG QUY ĐỔI = XAU/USD × USD/VND × 1,20565 (1 LƯỢNG = 1,20565 OUNCE) ·{" "}
-          <Link to="/chart?m=xauusd" className="meta">
-            XEM BIỂU ĐỒ THẾ GIỚI →
+        <p className="meta" style={{ marginTop: 12, marginBottom: 0 }}>
+          Quy đổi = XAU/USD × USD/VND × 1,20565 (1 lượng = 1,20565 oz) ·{" "}
+          <Link to="/chart?m=xauusd" className="footer-link">
+            Biểu đồ thế giới →
           </Link>
         </p>
       </div>
